@@ -1,0 +1,7 @@
+.netlify/
+.backups/
+dist/
+security_best_practices_report.md
+.env
+.env.*
+.DS_Store

@@ -1,0 +1,4 @@
+# Preserve LF line endings so the CSP SHA-256 hash for index.html's inline importmap stays valid across OSes
+index.html text eol=lf
+_headers text eol=lf
+*.sh text eol=lf
