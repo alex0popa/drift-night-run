@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
 // Minimal stubs for browser-only Three.js and procedural 3D car mesh factory
-registerHooks({
+const hooks = registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === 'three') {
+    if (specifier === 'three' && context.parentURL?.endsWith('/playerVehicle.js')) {
       return { url: 'stub:three', shortCircuit: true };
     }
     if (specifier === './carModels.js' && context.parentURL?.endsWith('/playerVehicle.js')) {
@@ -55,7 +55,12 @@ registerHooks({
   },
 });
 
-const { PlayerVehicle } = await import('../src/vehicles/playerVehicle.js');
+let PlayerVehicle;
+try {
+  ({ PlayerVehicle } = await import('../src/vehicles/playerVehicle.js'));
+} finally {
+  hooks.deregister();
+}
 const { CAR_IDS, CAR_SPECS } = await import('../src/engine/state.js');
 const { EventBus } = await import('../src/engine/eventBus.js');
 
@@ -241,9 +246,15 @@ describe('PlayerVehicle collisions & impulse hardening', () => {
     stepCar(car, 0.9, { throttle: 1, brake: 0, steer: 1, handbrake: true, nitro: false });
     assert.equal(car.isDrifting, true);
 
+    const preImpactVForward = car.vForward;
     triggerWall = true;
     car.update(1 / 60, { throttle: 1, brake: 0, steer: 0, handbrake: false, nitro: false }, true);
     assert.equal(car.isDrifting, false, 'Hard wall hit must cancel active drift');
+    assert.equal(car._driftHoldTime, 0, 'Hard wall hit must reset drift hold time');
+    assert.ok(
+      car.vForward < preImpactVForward,
+      `Hard wall hit must suppress drift exit boost (before=${preImpactVForward.toFixed(2)}, after=${car.vForward.toFixed(2)})`
+    );
   });
 
   it('ignores non-finite impulses and updates kinematics immediately for valid impulses', () => {

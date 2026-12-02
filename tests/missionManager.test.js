@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
 // Minimal Three.js stub for MissionManager 3D beacon/arrow construction
-registerHooks({
+const hooks = registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === 'three') {
+    if (specifier === 'three' && context.parentURL?.endsWith('/missionManager.js')) {
       return { url: 'stub:three-missions', shortCircuit: true };
     }
     return nextResolve(specifier, context);
@@ -84,7 +84,13 @@ registerHooks({
   },
 });
 
-const { MISSIONS, MissionManager } = await import('../src/missions/missionManager.js');
+let MISSIONS;
+let MissionManager;
+try {
+  ({ MISSIONS, MissionManager } = await import('../src/missions/missionManager.js'));
+} finally {
+  hooks.deregister();
+}
 const { EventBus } = await import('../src/engine/eventBus.js');
 const { GameState } = await import('../src/engine/state.js');
 
