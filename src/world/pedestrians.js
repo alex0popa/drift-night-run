@@ -14,15 +14,15 @@ import { CITY_CONFIG } from '../engine/state.js';
 // ---------------------------------------------------------------------------
 // Constants & Tunables
 // ---------------------------------------------------------------------------
-const DEFAULT_COUNT = 60;
-const SIDEWALK_INSET = 2.15;          // Centerline inset from block edge (clears buildings <=18.29m & lamps at 20.7m)
+const DEFAULT_COUNT = 120;
+const SIDEWALK_INSET = 2.25;          // Centerline inset from block edge (clears buildings <=18.29m & lamps at 20.7m)
 const CURB_WAIT_INSET = 0.55;         // Corner curb wait spot inset inside block
 const CROSSWALK_LINE_OFFSET = 6.84;   // Center of painted zebra stripes inside 16x16 intersection
 const CROSSWALK_END_OFFSET = 7.2;     // X/Z coordinate along zebra stripe near curb step-off
 const BUILDING_KEEP_OUT_HALF = 18.55; // Half-extent of building keep-out square inside 44x44 block
 const LAMP_POLE_OFFSET = 11.0;        // Streetlight pole offset from block center along edges
 const LAMP_POLE_INSET_FROM_CENTER = 20.7; // halfBlock (22) - 1.3
-const LAMP_POLE_RADIUS = 0.52;
+const LAMP_POLE_RADIUS = 0.36;
 const PED_RADIUS = 0.28;
 const SEPARATION_DIST = 0.85;
 const LOD_ANIM_DIST_SQ = 120 * 120;
@@ -39,15 +39,15 @@ const STATE_LYING = 7;
 const STATE_GETTING_UP = 8;
 const STATE_RETURN_SIDEWALK = 9;
 
-// Cyberpunk clothing & neon accent palettes
+// High-contrast urban & cyberpunk clothing palettes (readable against sidewalks in day & night)
 const JACKET_PALETTE = [
-  0x172036, 0x1e1633, 0x2a1628, 0x15292d, 0x252b3b,
-  0x361926, 0x18261f, 0x2d243b, 0x3b4459, 0x121724,
-  0x462238, 0x1f3644, 0xc8d2e6,
+  0xe8eef8, 0xff4d6d, 0xffb703, 0x00d4ff, 0xf77f00,
+  0x56cfe1, 0xd63af9, 0x4cc9f0, 0x90be6d, 0xf4a261,
+  0xe07a5f, 0xc7d2fe, 0x3b82f6,
 ];
 
 const PANTS_PALETTE = [
-  0x0d111b, 0x151b2b, 0x1b1826, 0x162127, 0x222734, 0x28212d,
+  0x2c364d, 0x3b445e, 0x4b5670, 0x3f3652, 0x526078, 0x2d4354,
 ];
 
 const SKIN_HEAD_PALETTE = [
@@ -651,10 +651,10 @@ export class PedestrianManager {
 
     for (let i = 0; i < this._count; i++) {
       const ped = this._peds[i];
-      ped.heightScale = 0.92 + rng() * 0.18;
-      ped.widthScale = 0.88 + rng() * 0.26;
+      ped.heightScale = 1.06 + rng() * 0.18;
+      ped.widthScale = 1.04 + rng() * 0.24;
       ped.baseSpeed = 1.15 + rng() * 0.85; // 1.15..2.0 m/s
-      ped.laneBias = (rng() - 0.5) * 0.72; // Stays inside [1.79, 2.51]m inset from curb
+      ped.laneBias = (rng() - 0.5) * 0.56; // Stays cleanly inside sidewalk band away from lamps
       ped.walkPhase = rng() * Math.PI * 2;
       ped.sideSign = rng() < 0.5 ? 1 : -1;
       ped.hitCooldown = 0;
@@ -670,9 +670,9 @@ export class PedestrianManager {
 
       // Outfit & glowing cyberpunk accents
       const styleRoll = rng();
-      ped.hasVisor = styleRoll < 0.65;
-      ped.hasAccent = styleRoll > 0.25 && styleRoll < 0.85;
-      ped.hasPack = rng() < 0.35;
+      ped.hasVisor = styleRoll < 0.72;
+      ped.hasAccent = styleRoll < 0.85;
+      ped.hasPack = rng() < 0.38;
 
       const jacketHex = JACKET_PALETTE[Math.floor(rng() * JACKET_PALETTE.length)];
       const pantsHex = PANTS_PALETTE[Math.floor(rng() * PANTS_PALETTE.length)];
@@ -885,7 +885,7 @@ export class PedestrianManager {
   setNightFactor(nf) {
     const clamped = clamp(Number.isFinite(nf) ? nf : 1, 0, 1);
     this._nightFactor = clamped;
-    const gain = 0.44 + 1.04 * clamped;
+    const gain = 0.95 + 0.55 * clamped;
     if (this._visorMat) this._visorMat.color.setRGB(gain, gain, gain);
     if (this._accentMat) this._accentMat.color.setRGB(gain, gain, gain);
   }
@@ -1358,7 +1358,7 @@ export class PedestrianManager {
           }
         }
       }
-      if (this._rng() < 0.002) {
+      if (this._rng() < 0.12 * step) {
         ped.state = STATE_CHAT;
         ped.stateTimer = 2.5 + this._rng() * 4.0;
         ped.chatTargetYaw = ped.yaw + (this._rng() - 0.5) * 1.4;
