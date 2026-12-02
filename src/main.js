@@ -90,7 +90,7 @@ function bootstrap() {
   const aiTraffic = new AITrafficManager(sceneContext.scene, city, eventBus, {
     civilianCount: 16,
   });
-  const pedestrians = new PedestrianManager(sceneContext.scene, city, eventBus, { count: 60 });
+  const pedestrians = new PedestrianManager(sceneContext.scene, city, eventBus, { count: 120 });
   aiTraffic.setPedestrianProvider(() => pedestrians.getObstacles());
   const cameraController = new CameraController(sceneContext.camera);
 
