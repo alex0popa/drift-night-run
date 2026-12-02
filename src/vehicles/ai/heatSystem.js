@@ -270,9 +270,7 @@ export class HeatSystem {
       this._infractionTimers[type] = type === 'speeding' ? 0.9 : 0.75;
     }
 
-    const baseAmount = amountOverride !== null
-      ? amountOverride
-      : (INFRACTION_HEAT[type] ?? 0.2);
+    const baseAmount = amountOverride !== null ? amountOverride : (INFRACTION_HEAT[type] ?? 0.2);
 
     // At level 0, witnessed crimes or hitting a cop trigger pursuit reliably
     let amount = baseAmount;
@@ -295,7 +293,10 @@ export class HeatSystem {
     }
 
     // In cooldown, any significant crime or witnessed infraction resumes pursuit
-    if (this.status === 'cooldown' && (witnessed || type === 'police_hit' || type === 'pedestrian_hit')) {
+    if (
+      this.status === 'cooldown' &&
+      (witnessed || type === 'police_hit' || type === 'pedestrian_hit')
+    ) {
       this.resumePursuit(playerState);
     }
 
@@ -360,13 +361,10 @@ export class HeatSystem {
    * Advances free-roam heat decay (at level 0), cooldown/evasion, and bust logic.
    * Returns { evaded: boolean, busted: boolean }.
    */
-  updatePursuitLifecycle(dt, {
-    anyLOS,
-    closeBustCount,
-    playerSpeedKmh,
-    nearestCopDist,
-    playerState,
-  }) {
+  updatePursuitLifecycle(
+    dt,
+    { anyLOS, closeBustCount, playerSpeedKmh, nearestCopDist, playerState }
+  ) {
     if (this.status === 'busted') {
       return { evaded: false, busted: false };
     }

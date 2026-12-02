@@ -99,7 +99,8 @@ export class PlayerVehicle {
    * Hot-swaps the 3D car model and updates effective physics & customization parameters.
    */
   setCar(carId, effectiveStats = null) {
-    const resolvedId = typeof carId === 'string' && Object.hasOwn(CAR_SPECS, carId) ? carId : 'specter';
+    const resolvedId =
+      typeof carId === 'string' && Object.hasOwn(CAR_SPECS, carId) ? carId : 'specter';
     this.carId = resolvedId;
     this.stats = effectiveStats ? { ...effectiveStats } : { ...CAR_SPECS[resolvedId] };
 
@@ -505,12 +506,11 @@ export class PlayerVehicle {
     // --- 3. Steering & Physics-Driven Controlled Arcade Drift ---
     const speedMag = Math.hypot(this.vx, this.vz);
     const speedFactor = clamp(speedMag / 7.5, 0, 1);
-    const highSpeedSteerDamp = 1 - 0.30 * clamp((speedMag - 20) / 55, 0, 1);
+    const highSpeedSteerDamp = 1 - 0.3 * clamp((speedMag - 20) / 55, 0, 1);
 
     const slipAngle = speedMag > 3 ? Math.atan2(vLat, Math.max(Math.abs(vFwd), 0.1)) : 0;
     const absSlip = Math.abs(slipAngle);
-    const wantsDrift =
-      handbrake && vFwd > 8.0 && (Math.abs(steerInput) > 0.05 || absSlip > 0.12);
+    const wantsDrift = handbrake && vFwd > 8.0 && (Math.abs(steerInput) > 0.05 || absSlip > 0.12);
     const sustainingDrift =
       this._wasDrifting &&
       vFwd > 7.5 &&
@@ -600,7 +600,8 @@ export class PlayerVehicle {
     if (hardWallHit) {
       this._driftHoldTime = 0;
     }
-    const isNowDrifting = !hardWallHit && postSpeed > 9.5 && Math.abs(postSlip) > 0.16 && vFwd > 5.5;
+    const isNowDrifting =
+      !hardWallHit && postSpeed > 9.5 && Math.abs(postSlip) > 0.16 && vFwd > 5.5;
 
     if (isNowDrifting) {
       this.isDrifting = true;
@@ -630,7 +631,13 @@ export class PlayerVehicle {
         });
       }
     } else {
-      if (!hardWallHit && this._wasDrifting && this._driftHoldTime > 0.7 && throttle > 0 && vFwd > 12) {
+      if (
+        !hardWallHit &&
+        this._wasDrifting &&
+        this._driftHoldTime > 0.7 &&
+        throttle > 0 &&
+        vFwd > 12
+      ) {
         const boost = Math.min(5.0, this._driftHoldTime * 2.5);
         this.vx += fx * boost;
         this.vz += fz * boost;
@@ -692,15 +699,13 @@ export class PlayerVehicle {
     // Subtle suspension bob & squat/dive heave spring
     this._bobPhase += clampedDt * (5.5 + this.speed * 0.36);
     const roadRipple =
-      this.speed > 1.5
-        ? Math.sin(this._bobPhase) * 0.005 * clamp(this.speed / 32, 0, 1)
-        : 0;
+      this.speed > 1.5 ? Math.sin(this._bobPhase) * 0.005 * clamp(this.speed / 32, 0, 1) : 0;
     const heaveTarget = roadRipple - this._smoothedAccel * 0.00035;
     this._heaveVel += ((heaveTarget - this.bodyHeave) * 140 - this._heaveVel * 16) * clampedDt;
     this.bodyHeave = clamp(this.bodyHeave + this._heaveVel * clampedDt, -0.024, 0.024);
 
     // Speed-sensitive front wheel steer visual + counter-steer hint during drift
-    const maxSteerAngle = 0.50 - 0.14 * clamp(this.speed / 55, 0, 1);
+    const maxSteerAngle = 0.5 - 0.14 * clamp(this.speed / 55, 0, 1);
     const counterSteerHint =
       (1 - Math.abs(steerInput) * 0.55) * clamp(this.driftAngle * 0.28, -0.22, 0.22);
     const targetSteerVisual = clamp(steerInput * maxSteerAngle - counterSteerHint, -0.52, 0.52);
@@ -821,7 +826,11 @@ export class PlayerVehicle {
         this._tmpNormal.x = hitNormalX;
         this._tmpNormal.y = 0.35;
         this._tmpNormal.z = hitNormalZ;
-        this.particles.emitSparks(this._tmpWorldPos, this._tmpNormal, Math.round(8 + intensity * 14));
+        this.particles.emitSparks(
+          this._tmpWorldPos,
+          this._tmpNormal,
+          Math.round(8 + intensity * 14)
+        );
       }
 
       if (this.eventBus) {
@@ -840,7 +849,10 @@ export class PlayerVehicle {
   _emitParticles(dt, fx, fz) {
     if (!this.particles || !this.carRig) return;
 
-    if ((this.isDrifting || this.isBurnout) && typeof this.particles.emitDriftSmoke === 'function') {
+    if (
+      (this.isDrifting || this.isBurnout) &&
+      typeof this.particles.emitDriftSmoke === 'function'
+    ) {
       this._particleTimer += dt;
       if (this._particleTimer >= 0.032) {
         this._particleTimer = 0;

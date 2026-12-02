@@ -120,12 +120,12 @@ const TIME_KEYFRAMES = [
     ambColor: new THREE.Color(0x2f3f6b),
     ambIntensity: 0.42,
     rimColor: new THREE.Color(0xff4294),
-    rimIntensity: 0.40,
+    rimIntensity: 0.4,
     sunColor: new THREE.Color(0xff8040),
     sunVis: 0.0,
     moonVis: 1.0,
     starVis: 1.0,
-    exposure: 1.20,
+    exposure: 1.2,
     bloomStrength: 0.44,
     bloomThreshold: 0.82,
     nightFactor: 1.0,
@@ -180,7 +180,7 @@ const TIME_KEYFRAMES = [
     moonVis: 0.1,
     starVis: 0.12,
     exposure: 1.14,
-    bloomStrength: 0.20,
+    bloomStrength: 0.2,
     bloomThreshold: 1.15,
     nightFactor: 0.42,
   },
@@ -206,7 +206,7 @@ const TIME_KEYFRAMES = [
     sunVis: 1.0,
     moonVis: 0.0,
     starVis: 0.0,
-    exposure: 1.10,
+    exposure: 1.1,
     bloomStrength: 0.09,
     bloomThreshold: 1.65,
     nightFactor: 0.04,
@@ -262,7 +262,7 @@ const TIME_KEYFRAMES = [
     starVis: 0.0,
     exposure: 1.12,
     bloomStrength: 0.12,
-    bloomThreshold: 1.50,
+    bloomThreshold: 1.5,
     nightFactor: 0.08,
   },
   {
@@ -309,12 +309,12 @@ const TIME_KEYFRAMES = [
     ambColor: new THREE.Color(0x2f3f6b),
     ambIntensity: 0.42,
     rimColor: new THREE.Color(0xff4294),
-    rimIntensity: 0.40,
+    rimIntensity: 0.4,
     sunColor: new THREE.Color(0xff7040),
     sunVis: 0.0,
     moonVis: 1.0,
     starVis: 1.0,
-    exposure: 1.20,
+    exposure: 1.2,
     bloomStrength: 0.44,
     bloomThreshold: 0.82,
     nightFactor: 1.0,
@@ -400,9 +400,7 @@ export function createSceneContext(canvas, options = {}) {
 
   let timeMode = TIME_MODES.includes(options.timeMode) ? options.timeMode : 'auto';
   let timeHours = normalizeHours(
-    options.initialTime !== undefined
-      ? options.initialTime
-      : (MODE_PRESET_HOURS[timeMode] ?? 21.5)
+    options.initialTime !== undefined ? options.initialTime : (MODE_PRESET_HOURS[timeMode] ?? 21.5)
   );
   let currentNightFactor = 1.0;
 
@@ -472,12 +470,7 @@ export function createSceneContext(canvas, options = {}) {
   try {
     composer = new EffectComposer(renderer);
     const renderPass = new RenderPass(scene, camera);
-    bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(initWidth, initHeight),
-      0.48,
-      0.42,
-      0.80
-    );
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(initWidth, initHeight), 0.48, 0.42, 0.8);
     outputPass = new OutputPass();
 
     composer.addPass(renderPass);
@@ -550,11 +543,7 @@ export function createSceneContext(canvas, options = {}) {
     const lightY = Math.max(0.22, activeDir.y);
     const dist = 165;
     shadowOffset.set(activeDir.x * dist, lightY * dist, activeDir.z * dist);
-    dirLight.position.set(
-      focusSnapX + shadowOffset.x,
-      shadowOffset.y,
-      focusSnapZ + shadowOffset.z
-    );
+    dirLight.position.set(focusSnapX + shadowOffset.x, shadowOffset.y, focusSnapZ + shadowOffset.z);
 
     // Light colors & intensities
     dirLight.color.copy(kA.dirColor).lerp(kB.dirColor, t);
@@ -675,11 +664,7 @@ export function createSceneContext(canvas, options = {}) {
     focusSnapX = Math.round(x / snap) * snap;
     focusSnapZ = Math.round(z / snap) * snap;
     dirLight.target.position.set(focusSnapX, 0, focusSnapZ);
-    dirLight.position.set(
-      focusSnapX + shadowOffset.x,
-      shadowOffset.y,
-      focusSnapZ + shadowOffset.z
-    );
+    dirLight.position.set(focusSnapX + shadowOffset.x, shadowOffset.y, focusSnapZ + shadowOffset.z);
     dirLight.target.updateMatrixWorld();
   }
 

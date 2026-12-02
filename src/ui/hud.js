@@ -7,7 +7,7 @@
 
 import { CITY_CONFIG } from '../engine/state.js';
 
-const RPM_ARC_LENGTH = 213.6;   // Half-circle arc length for r=68
+const RPM_ARC_LENGTH = 213.6; // Half-circle arc length for r=68
 const SPEED_ARC_LENGTH = 172.8; // Half-circle arc length for r=55
 const TRAIL_MAX = 12;
 
@@ -71,14 +71,15 @@ function computeVirtualGear(playerState) {
 function resolveTimeMeta(timeInfo) {
   const rawPhase = String(timeInfo?.phase || '').toUpperCase();
   const rawMode = String(timeInfo?.mode || 'auto').toUpperCase();
-  const formatted = typeof timeInfo?.formatted === 'string' && timeInfo.formatted
-    ? timeInfo.formatted
-    : '22:00';
+  const formatted =
+    typeof timeInfo?.formatted === 'string' && timeInfo.formatted ? timeInfo.formatted : '22:00';
 
-  let nightFactor = typeof timeInfo?.nightFactor === 'number' ? clamp(timeInfo.nightFactor, 0, 1) : null;
+  let nightFactor =
+    typeof timeInfo?.nightFactor === 'number' ? clamp(timeInfo.nightFactor, 0, 1) : null;
   if (nightFactor === null) {
     if (rawPhase === 'DAY') nightFactor = 0.0;
-    else if (rawPhase === 'SUNSET' || rawPhase === 'DAWN' || rawPhase === 'DUSK') nightFactor = 0.52;
+    else if (rawPhase === 'SUNSET' || rawPhase === 'DAWN' || rawPhase === 'DUSK')
+      nightFactor = 0.52;
     else nightFactor = 1.0;
   }
 
@@ -91,7 +92,8 @@ function resolveTimeMeta(timeInfo) {
 
   let iconKey = 'moon';
   if (phase === 'DAY' || nightFactor < 0.25) iconKey = 'sun';
-  else if (phase === 'SUNSET' || phase === 'DAWN' || phase === 'DUSK' || nightFactor < 0.72) iconKey = 'sunset';
+  else if (phase === 'SUNSET' || phase === 'DAWN' || phase === 'DUSK' || nightFactor < 0.72)
+    iconKey = 'sunset';
 
   const mode = ['AUTO', 'DAY', 'SUNSET', 'NIGHT'].includes(rawMode) ? rawMode : 'AUTO';
 
@@ -180,9 +182,12 @@ export class HUDManager {
   }
 
   _buildDOM() {
-    const starsHtml = Array.from({ length: 5 }, (_, i) => `
+    const starsHtml = Array.from(
+      { length: 5 },
+      (_, i) => `
       <span class="mw-star" data-mw-star="${i}">${HEAT_CHEVRON_SVG}</span>
-    `).join('');
+    `
+    ).join('');
 
     this._container.innerHTML = `
       <div class="hud-shell hud-hidden" data-hud-shell>
@@ -796,14 +801,18 @@ export class HUDManager {
    */
   flashWarning(text, accentOrOptions = 'danger', duration = 2.4) {
     if (!text) return;
-    const opts = typeof accentOrOptions === 'object' && accentOrOptions !== null
-      ? accentOrOptions
-      : { accent: accentOrOptions, duration };
+    const opts =
+      typeof accentOrOptions === 'object' && accentOrOptions !== null
+        ? accentOrOptions
+        : { accent: accentOrOptions, duration };
 
     const msg = String(text).trim();
     const upper = msg.toUpperCase();
     const accent = opts.accent === 'amber' || upper.includes('SPIKE') ? 'amber' : 'danger';
-    const dur = typeof opts.duration === 'number' && Number.isFinite(opts.duration) ? Math.max(0.6, opts.duration) : 2.4;
+    const dur =
+      typeof opts.duration === 'number' && Number.isFinite(opts.duration)
+        ? Math.max(0.6, opts.duration)
+        : 2.4;
 
     let subtext = typeof opts.subtext === 'string' ? opts.subtext : '';
     if (!subtext) {
@@ -812,9 +821,8 @@ export class HUDManager {
       else if (upper.includes('HEAT')) subtext = 'POLICE RESPONSE ESCALATED';
     }
 
-    const eyebrow = typeof opts.eyebrow === 'string' && opts.eyebrow
-      ? opts.eyebrow
-      : 'NCPD TACTICAL ALERT';
+    const eyebrow =
+      typeof opts.eyebrow === 'string' && opts.eyebrow ? opts.eyebrow : 'NCPD TACTICAL ALERT';
 
     this._warningRemaining = dur;
     this._setText('warnEyebrow', this._els.warningEyebrow, eyebrow);
@@ -869,7 +877,11 @@ export class HUDManager {
       ? rawStatus
       : 'clear';
     const bustProgress = clamp(heatState?.bustProgress ?? missionState?.bustProgress ?? 0, 0, 1);
-    const evadeProgress = clamp(heatState?.evadeProgress ?? missionState?.escapeProgress ?? 0, 0, 1);
+    const evadeProgress = clamp(
+      heatState?.evadeProgress ?? missionState?.escapeProgress ?? 0,
+      0,
+      1
+    );
     const unitsActive = Math.max(0, Math.round(heatState?.unitsActive ?? 0));
     const unitsDisabled = Math.max(0, Math.round(heatState?.unitsDisabled ?? 0));
     const roadblocksActive = Math.max(
@@ -929,7 +941,10 @@ export class HUDManager {
 
     const stageIsBusted = status === 'busted' || bustProgress > 0.02;
     const stageIsCooldown = !stageIsBusted && status === 'cooldown';
-    const stageIsPursuit = !stageIsBusted && !stageIsCooldown && (status === 'pursuit' || status === 'patrol' || inMissionPursuit);
+    const stageIsPursuit =
+      !stageIsBusted &&
+      !stageIsCooldown &&
+      (status === 'pursuit' || status === 'patrol' || inMissionPursuit);
 
     this._setClass('mwStPursuit', this._els.mwStagePursuit, 'is-current', stageIsPursuit);
     this._setClass('mwStCooldown', this._els.mwStageCooldown, 'is-current', stageIsCooldown);
@@ -965,7 +980,12 @@ export class HUDManager {
     this._setText('mwDisabledVal', this._els.mwDisabled, unitsDisabled);
     this._setText('mwBlocksVal', this._els.mwRoadblocks, roadblocksActive);
 
-    this._setClass('mwUnitsAlert', this._els.mwUnitsChip, 'is-alert', unitsActive > 0 && (status === 'pursuit' || inMissionPursuit));
+    this._setClass(
+      'mwUnitsAlert',
+      this._els.mwUnitsChip,
+      'is-alert',
+      unitsActive > 0 && (status === 'pursuit' || inMissionPursuit)
+    );
     this._setClass('mwDisabledKO', this._els.mwDisabledChip, 'is-ko', unitsDisabled > 0);
     this._setClass('mwBlocksAlert', this._els.mwBlocksChip, 'is-alert', roadblocksActive > 0);
   }
@@ -1032,7 +1052,12 @@ export class HUDManager {
       const gear = computeVirtualGear(playerState);
       this._setText('gearVal', this._els.gearVal, gear);
       const rpm = clamp(playerState.rpm ?? playerState.speedRatio ?? 0, 0, 1);
-      this._setClass('gearRedline', this._els.gearBox, 'is-redline', rpm > 0.88 && gear !== 'N' && gear !== 'R');
+      this._setClass(
+        'gearRedline',
+        this._els.gearBox,
+        'is-redline',
+        rpm > 0.88 && gear !== 'N' && gear !== 'R'
+      );
       this._setClass('gearReverse', this._els.gearBox, 'is-reverse', gear === 'R');
 
       const rpmOffset = (RPM_ARC_LENGTH * (1 - rpm)).toFixed(1);
@@ -1050,7 +1075,7 @@ export class HUDManager {
 
       const nitroRatio = clamp(playerState.nitroRatio ?? 0, 0, 1);
       if (nitroRatio <= 0.015) this._nitroDepletedLatch = true;
-      else if (nitroRatio >= 0.20) this._nitroDepletedLatch = false;
+      else if (nitroRatio >= 0.2) this._nitroDepletedLatch = false;
 
       const isBoosting = Boolean(playerState.isNitro);
       const isRecharging = !isBoosting && (this._nitroDepletedLatch || nitroRatio < 0.16);
@@ -1058,14 +1083,24 @@ export class HUDManager {
       this._setText('nitroPct', this._els.nitroPct, `${Math.round(nitroRatio * 100)}%`);
       this._setClass('nitroAct', this._els.nitroRow, 'nitro-active', isBoosting);
       this._setClass('nitroRech', this._els.nitroRow, 'nitro-recharging', isRecharging);
-      this._setText('nitroState', this._els.nitroState, isBoosting ? 'BOOSTING' : isRecharging ? 'RECHARGING' : 'READY');
+      this._setText(
+        'nitroState',
+        this._els.nitroState,
+        isBoosting ? 'BOOSTING' : isRecharging ? 'RECHARGING' : 'READY'
+      );
 
       const drifting = Boolean(playerState.isDrifting && (playerState.driftScoreCurrent || 0) > 5);
       this._setClass('driftActive', this._els.driftBadge, 'active', drifting);
       if (drifting) {
         const pts = Math.round(playerState.driftScoreCurrent || 0);
-        const mult = (1 + Math.min(3, (playerState.driftIntensity || 0) * 1.6 + pts / 600)).toFixed(1);
-        const barPct = clamp(18 + (playerState.driftIntensity || 0) * 62 + Math.min(20, pts / 40), 18, 100);
+        const mult = (1 + Math.min(3, (playerState.driftIntensity || 0) * 1.6 + pts / 600)).toFixed(
+          1
+        );
+        const barPct = clamp(
+          18 + (playerState.driftIntensity || 0) * 62 + Math.min(20, pts / 40),
+          18,
+          100
+        );
         this._setText('driftPts', this._els.driftPts, `+${formatNumber(pts)}`);
         this._setText('driftMult', this._els.driftMult, `${mult}x`);
         this._setStyle('driftBarW', this._els.driftBar, 'width', `${barPct.toFixed(0)}%`);
@@ -1076,7 +1111,8 @@ export class HUDManager {
 
     // 2. Top-Right Player Stats & Meta
     if (gameState) {
-      const snap = typeof gameState.getSnapshot === 'function' ? gameState.getSnapshot() : gameState;
+      const snap =
+        typeof gameState.getSnapshot === 'function' ? gameState.getSnapshot() : gameState;
       this._setText('credits', this._els.credits, formatNumber(snap.credits));
       this._setText('rep', this._els.rep, formatNumber(snap.reputation));
     }
@@ -1120,9 +1156,17 @@ export class HUDManager {
       this._setText('missTitle', this._els.missionTitle, missionState.title || '');
       this._setText('missObj', this._els.missionObj, missionState.objectiveText || '');
 
-      if (isPursuit && typeof missionState.nearestPoliceDist === 'number' && Number.isFinite(missionState.nearestPoliceDist)) {
+      if (
+        isPursuit &&
+        typeof missionState.nearestPoliceDist === 'number' &&
+        Number.isFinite(missionState.nearestPoliceDist)
+      ) {
         this._setStyle('missPurDisp', this._els.missionPursuit, 'display', 'inline-flex');
-        this._setText('missPolDist', this._els.missionPoliceDist, `NCPD · ${Math.round(missionState.nearestPoliceDist)}m`);
+        this._setText(
+          'missPolDist',
+          this._els.missionPoliceDist,
+          `NCPD · ${Math.round(missionState.nearestPoliceDist)}m`
+        );
       } else {
         this._setStyle('missPurDisp', this._els.missionPursuit, 'display', 'none');
       }
@@ -1135,14 +1179,28 @@ export class HUDManager {
         const cur = missionState.driftCurrent ?? missionState.progressCurrent ?? 0;
         const tot = Math.max(1, missionState.driftTarget ?? missionState.progressTotal ?? 2500);
         const ratio = missionState.progressRatio ?? clamp(cur / tot, 0, 1);
-        this._setText('missCount', this._els.missionCounter, `${formatNumber(cur)} / ${formatNumber(tot)} PT`);
-        this._setStyle('missFillW', this._els.missionFill, 'width', `${(clamp(ratio, 0, 1) * 100).toFixed(1)}%`);
+        this._setText(
+          'missCount',
+          this._els.missionCounter,
+          `${formatNumber(cur)} / ${formatNumber(tot)} PT`
+        );
+        this._setStyle(
+          'missFillW',
+          this._els.missionFill,
+          'width',
+          `${(clamp(ratio, 0, 1) * 100).toFixed(1)}%`
+        );
       } else {
         const cur = missionState.progressCurrent || 0;
         const tot = Math.max(1, missionState.progressTotal || 1);
         const ratio = missionState.progressRatio ?? clamp(cur / tot, 0, 1);
         this._setText('missCount', this._els.missionCounter, `${cur}/${tot}`);
-        this._setStyle('missFillW', this._els.missionFill, 'width', `${(clamp(ratio, 0, 1) * 100).toFixed(1)}%`);
+        this._setStyle(
+          'missFillW',
+          this._els.missionFill,
+          'width',
+          `${(clamp(ratio, 0, 1) * 100).toFixed(1)}%`
+        );
       }
 
       this._setClass('timerVis', this._els.timerPill, 'visible', true);
@@ -1166,7 +1224,12 @@ export class HUDManager {
         const angleDeg = Math.atan2(localRight, localForward) * (180 / Math.PI);
 
         this._setClass('wpVis', this._els.waypointBox, 'visible', true);
-        this._setStyle('wpRot', this._els.waypointArrow, 'transform', `rotate(${angleDeg.toFixed(1)}deg)`);
+        this._setStyle(
+          'wpRot',
+          this._els.waypointArrow,
+          'transform',
+          `rotate(${angleDeg.toFixed(1)}deg)`
+        );
         this._setText('wpDist', this._els.waypointDist, `${Math.round(dist)}m`);
       } else {
         this._setClass('wpVis', this._els.waypointBox, 'visible', false);
@@ -1267,7 +1330,9 @@ export class HUDManager {
           ctx.lineTo(9, -coneLen);
           ctx.closePath();
           ctx.fillStyle = pursuing
-            ? (flashRed ? this._gradPoliceRed : this._gradPoliceBlue)
+            ? flashRed
+              ? this._gradPoliceRed
+              : this._gradPoliceBlue
             : this._gradPolicePatrol;
           ctx.fill();
           ctx.restore();
@@ -1423,7 +1488,8 @@ export class HUDManager {
       window.removeEventListener('pointercancel', this._onTouchPointerEnd);
     }
     if (this._onTouchWindowBlur) window.removeEventListener('blur', this._onTouchWindowBlur);
-    if (this._onTouchVisibility) document.removeEventListener('visibilitychange', this._onTouchVisibility);
+    if (this._onTouchVisibility)
+      document.removeEventListener('visibilitychange', this._onTouchVisibility);
     this._toasts = [];
     this._cache = Object.create(null);
     this._container.innerHTML = '';

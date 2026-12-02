@@ -3,13 +3,7 @@
  * just-pressed edge detection, semantic driving accessors, and blur safety.
  */
 
-const PREVENT_DEFAULT_CODES = new Set([
-  'Space',
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-]);
+const PREVENT_DEFAULT_CODES = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 const ACTION_BINDINGS = {
   interact: ['KeyE', 'Enter'],
@@ -130,12 +124,16 @@ export class InputManager {
 
   /** 0..1 forward throttle */
   get throttle() {
-    return this._held.has('KeyW') || this._held.has('ArrowUp') || this._virtualHeld.has('throttle') ? 1 : 0;
+    return this._held.has('KeyW') || this._held.has('ArrowUp') || this._virtualHeld.has('throttle')
+      ? 1
+      : 0;
   }
 
   /** 0..1 brake / reverse */
   get brake() {
-    return this._held.has('KeyS') || this._held.has('ArrowDown') || this._virtualHeld.has('brake') ? 1 : 0;
+    return this._held.has('KeyS') || this._held.has('ArrowDown') || this._virtualHeld.has('brake')
+      ? 1
+      : 0;
   }
 
   /**
@@ -143,8 +141,14 @@ export class InputManager {
    * +1 = left (increases heading CCW in Three.js), -1 = right.
    */
   get steer() {
-    const left = this._held.has('KeyA') || this._held.has('ArrowLeft') || this._virtualHeld.has('left') ? 1 : 0;
-    const right = this._held.has('KeyD') || this._held.has('ArrowRight') || this._virtualHeld.has('right') ? 1 : 0;
+    const left =
+      this._held.has('KeyA') || this._held.has('ArrowLeft') || this._virtualHeld.has('left')
+        ? 1
+        : 0;
+    const right =
+      this._held.has('KeyD') || this._held.has('ArrowRight') || this._virtualHeld.has('right')
+        ? 1
+        : 0;
     return left - right;
   }
 
@@ -155,7 +159,9 @@ export class InputManager {
 
   /** Nitro boost trigger */
   get nitro() {
-    return this._held.has('ShiftLeft') || this._held.has('ShiftRight') || this._virtualHeld.has('nitro');
+    return (
+      this._held.has('ShiftLeft') || this._held.has('ShiftRight') || this._virtualHeld.has('nitro')
+    );
   }
 
   /** Must be called once at the end of every update frame. */

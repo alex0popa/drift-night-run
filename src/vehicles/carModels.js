@@ -1,11 +1,5 @@
 import * as THREE from 'three';
-import {
-  CAR_SPECS,
-  CITY_CONFIG,
-  PAINT_FINISHES,
-  LIVERIES,
-  isValidCarId,
-} from '../engine/state.js';
+import { CAR_SPECS, CITY_CONFIG, PAINT_FINISHES, LIVERIES, isValidCarId } from '../engine/state.js';
 
 /**
  * Number of civilian traffic silhouettes supported by createCarMesh('traffic', { variant }).
@@ -21,7 +15,7 @@ export const CAR_CATALOG = Object.freeze([
   Object.freeze({
     ...CAR_SPECS.specter,
     style: 'coupe',
-    dimensions: Object.freeze({ width: 1.98, height: 1.20, length: 4.52, radius: 1.65 }),
+    dimensions: Object.freeze({ width: 1.98, height: 1.2, length: 4.52, radius: 1.65 }),
   }),
   Object.freeze({
     ...CAR_SPECS.ronin,
@@ -46,7 +40,7 @@ export const CAR_CATALOG = Object.freeze([
   Object.freeze({
     ...CAR_SPECS.apex,
     style: 'lmp',
-    dimensions: Object.freeze({ width: 2.10, height: 1.04, length: 4.92, radius: 1.78 }),
+    dimensions: Object.freeze({ width: 2.1, height: 1.04, length: 4.92, radius: 1.78 }),
   }),
 ]);
 
@@ -157,14 +151,14 @@ function getSharedEnvMap() {
   ctx.fillRect(0, 0, w, h);
 
   // Soft horizon cyan/magenta atmospheric glow bands for vibrant night clearcoat reflections
-  const cyanGlow = ctx.createRadialGradient(w * 0.26, h * 0.50, 4, w * 0.26, h * 0.50, 125);
+  const cyanGlow = ctx.createRadialGradient(w * 0.26, h * 0.5, 4, w * 0.26, h * 0.5, 125);
   cyanGlow.addColorStop(0, 'rgba(0, 240, 255, 0.58)');
   cyanGlow.addColorStop(0.45, 'rgba(0, 175, 235, 0.18)');
   cyanGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = cyanGlow;
   ctx.fillRect(0, 0, w, h);
 
-  const magGlow = ctx.createRadialGradient(w * 0.74, h * 0.50, 4, w * 0.74, h * 0.50, 125);
+  const magGlow = ctx.createRadialGradient(w * 0.74, h * 0.5, 4, w * 0.74, h * 0.5, 125);
   magGlow.addColorStop(0, 'rgba(255, 42, 133, 0.55)');
   magGlow.addColorStop(0.45, 'rgba(180, 35, 130, 0.18)');
   magGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -289,99 +283,124 @@ function getDecalTexture(key, drawFn, width = 256, height = 64) {
 }
 
 function getPoliceDoorTexture(label = 'POLICE', subLabel = 'NCPD PURSUIT') {
-  return getDecalTexture(`police:${label}:${subLabel}`, (ctx, w, h) => {
-    ctx.fillStyle = '#e8eef7';
-    ctx.fillRect(0, 0, w, h);
+  return getDecalTexture(
+    `police:${label}:${subLabel}`,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#e8eef7';
+      ctx.fillRect(0, 0, w, h);
 
-    // Tactical top/bottom accent stripes
-    ctx.fillStyle = '#0c1322';
-    ctx.fillRect(0, 0, w, 6);
-    ctx.fillRect(0, h - 6, w, 6);
+      // Tactical top/bottom accent stripes
+      ctx.fillStyle = '#0c1322';
+      ctx.fillRect(0, 0, w, 6);
+      ctx.fillRect(0, h - 6, w, 6);
 
-    ctx.fillStyle = '#1e90ff';
-    ctx.fillRect(0, 6, w, 4);
-    ctx.fillStyle = '#ff1e42';
-    ctx.fillRect(0, h - 10, w, 4);
+      ctx.fillStyle = '#1e90ff';
+      ctx.fillRect(0, 6, w, 4);
+      ctx.fillStyle = '#ff1e42';
+      ctx.fillRect(0, h - 10, w, 4);
 
-    // Bold POLICE stencil text
-    ctx.fillStyle = '#090e1a';
-    ctx.font = '900 32px "Space Grotesk", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, w * 0.5, h * 0.44);
+      // Bold POLICE stencil text
+      ctx.fillStyle = '#090e1a';
+      ctx.font = '900 32px "Space Grotesk", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, w * 0.5, h * 0.44);
 
-    ctx.fillStyle = '#25447a';
-    ctx.font = '700 11px "JetBrains Mono", monospace';
-    ctx.fillText(subLabel, w * 0.5, h * 0.77);
-  }, 256, 72);
+      ctx.fillStyle = '#25447a';
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(subLabel, w * 0.5, h * 0.77);
+    },
+    256,
+    72
+  );
 }
 
 function getPoliceHoodTexture() {
-  return getDecalTexture('police:hoodBadge', (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#0d1424';
-    ctx.fillRect(8, 8, w - 16, h - 16);
-    ctx.strokeStyle = '#e8eef7';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.fillStyle = '#e8eef7';
-    ctx.font = '900 28px "Space Grotesk", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('NCPD', w / 2, h / 2 + 1);
-  }, 160, 72);
+  return getDecalTexture(
+    'police:hoodBadge',
+    (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#0d1424';
+      ctx.fillRect(8, 8, w - 16, h - 16);
+      ctx.strokeStyle = '#e8eef7';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = '#e8eef7';
+      ctx.font = '900 28px "Space Grotesk", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('NCPD', w / 2, h / 2 + 1);
+    },
+    160,
+    72
+  );
 }
 
 function getTaxiCheckerTexture() {
-  return getDecalTexture('traffic:taxiChecker', (ctx, w, h) => {
-    ctx.fillStyle = '#eab308';
-    ctx.fillRect(0, 0, w, h);
-    const cell = 16;
-    for (let x = 0; x < w; x += cell) {
-      const idx = Math.floor(x / cell);
-      ctx.fillStyle = idx % 2 === 0 ? '#111827' : '#f8fafc';
-      ctx.fillRect(x, h * 0.25, cell, h * 0.25);
-      ctx.fillStyle = idx % 2 === 1 ? '#111827' : '#f8fafc';
-      ctx.fillRect(x, h * 0.5, cell, h * 0.25);
-    }
-  }, 256, 32);
+  return getDecalTexture(
+    'traffic:taxiChecker',
+    (ctx, w, h) => {
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(0, 0, w, h);
+      const cell = 16;
+      for (let x = 0; x < w; x += cell) {
+        const idx = Math.floor(x / cell);
+        ctx.fillStyle = idx % 2 === 0 ? '#111827' : '#f8fafc';
+        ctx.fillRect(x, h * 0.25, cell, h * 0.25);
+        ctx.fillStyle = idx % 2 === 1 ? '#111827' : '#f8fafc';
+        ctx.fillRect(x, h * 0.5, cell, h * 0.25);
+      }
+    },
+    256,
+    32
+  );
 }
 
 function getTaxiSignTexture() {
-  return getDecalTexture('traffic:taxiSign', (ctx, w, h) => {
-    ctx.fillStyle = '#ffb800';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#0b101b';
-    ctx.font = '900 34px "Space Grotesk", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('TAXI', w / 2, h / 2 + 1);
-  }, 128, 48);
+  return getDecalTexture(
+    'traffic:taxiSign',
+    (ctx, w, h) => {
+      ctx.fillStyle = '#ffb800';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#0b101b';
+      ctx.font = '900 34px "Space Grotesk", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TAXI', w / 2, h / 2 + 1);
+    },
+    128,
+    48
+  );
 }
 
 function getRacingNumberTexture(numStr) {
-  return getDecalTexture(`raceNum:${numStr}`, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    // Clean white hexagonal-style racing plate
-    ctx.fillStyle = '#f3f6fc';
-    ctx.beginPath();
-    ctx.moveTo(14, 4);
-    ctx.lineTo(w - 4, 4);
-    ctx.lineTo(w - 14, h - 4);
-    ctx.lineTo(4, h - 4);
-    ctx.closePath();
-    ctx.fill();
+  return getDecalTexture(
+    `raceNum:${numStr}`,
+    (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      // Clean white hexagonal-style racing plate
+      ctx.fillStyle = '#f3f6fc';
+      ctx.beginPath();
+      ctx.moveTo(14, 4);
+      ctx.lineTo(w - 4, 4);
+      ctx.lineTo(w - 14, h - 4);
+      ctx.lineTo(4, h - 4);
+      ctx.closePath();
+      ctx.fill();
 
-    ctx.strokeStyle = '#111827';
-    ctx.lineWidth = 4;
-    ctx.stroke();
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 4;
+      ctx.stroke();
 
-    ctx.fillStyle = '#0c1220';
-    ctx.font = '900 68px "Space Grotesk", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(numStr, w / 2, h / 2 + 3);
-  }, 128, 128);
+      ctx.fillStyle = '#0c1220';
+      ctx.font = '900 68px "Space Grotesk", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(numStr, w / 2, h / 2 + 3);
+    },
+    128,
+    128
+  );
 }
 
 function getHeadlightBeamGeometry() {
@@ -477,12 +496,22 @@ function applyCreaseNormals(geo, creaseAngleDeg = 40) {
   const buckets = new Map();
   for (let t = 0; t < triCount; t++) {
     const i0 = t * 9;
-    const ax = pos[i0], ay = pos[i0 + 1], az = pos[i0 + 2];
-    const bx = pos[i0 + 3], by = pos[i0 + 4], bz = pos[i0 + 5];
-    const cx = pos[i0 + 6], cy = pos[i0 + 7], cz = pos[i0 + 8];
+    const ax = pos[i0],
+      ay = pos[i0 + 1],
+      az = pos[i0 + 2];
+    const bx = pos[i0 + 3],
+      by = pos[i0 + 4],
+      bz = pos[i0 + 5];
+    const cx = pos[i0 + 6],
+      cy = pos[i0 + 7],
+      cz = pos[i0 + 8];
 
-    const abx = bx - ax, aby = by - ay, abz = bz - az;
-    const acx = cx - ax, acy = cy - ay, acz = cz - az;
+    const abx = bx - ax,
+      aby = by - ay,
+      abz = bz - az;
+    const acx = cx - ax,
+      acy = cy - ay,
+      acz = cz - az;
     let nx = aby * acz - abz * acy;
     let ny = abz * acx - abx * acz;
     let nz = abx * acy - aby * acx;
@@ -526,7 +555,9 @@ function applyCreaseNormals(geo, creaseAngleDeg = 40) {
       const key = `${Math.round(vx * 1000)},${Math.round(vy * 1000)},${Math.round(vz * 1000)}`;
       const list = buckets.get(key);
 
-      let sx = 0, sy = 0, sz = 0;
+      let sx = 0,
+        sy = 0,
+        sz = 0;
       for (let k = 0; k < list.length; k++) {
         const nt = list[k];
         const onx = faceNormals[nt * 3];
@@ -855,11 +886,7 @@ function getRimGeometry(style = 'split5', radius = 0.35, width = 0.28, sideSign 
         const a = (i / vaneCount) * Math.PI * 2;
         const vane = new THREE.BoxGeometry(0.025, rRim * 0.34, 0.028);
         vane.rotateX(a + 0.25);
-        vane.translate(
-          sideSign * hw * 0.84,
-          Math.cos(a) * rRim * 0.66,
-          Math.sin(a) * rRim * 0.66
-        );
+        vane.translate(sideSign * hw * 0.84, Math.cos(a) * rRim * 0.66, Math.sin(a) * rRim * 0.66);
         parts.push(vane);
       }
     } else if (style === 'split5') {
@@ -871,11 +898,7 @@ function getRimGeometry(style = 'split5', radius = 0.35, width = 0.28, sideSign 
           const a = baseA + offset;
           const sp = new THREE.BoxGeometry(0.042, rRim * 0.78, 0.026);
           sp.rotateX(a);
-          sp.translate(
-            spokeX,
-            Math.cos(a) * rRim * 0.50,
-            Math.sin(a) * rRim * 0.50
-          );
+          sp.translate(spokeX, Math.cos(a) * rRim * 0.5, Math.sin(a) * rRim * 0.5);
           parts.push(sp);
         }
       }
@@ -886,11 +909,7 @@ function getRimGeometry(style = 'split5', radius = 0.35, width = 0.28, sideSign 
         const a = (i / count) * Math.PI * 2;
         const sp = new THREE.BoxGeometry(0.048, rRim * 0.82, 0.042);
         sp.rotateX(a);
-        sp.translate(
-          spokeX * 0.88,
-          Math.cos(a) * rRim * 0.48,
-          Math.sin(a) * rRim * 0.48
-        );
+        sp.translate(spokeX * 0.88, Math.cos(a) * rRim * 0.48, Math.sin(a) * rRim * 0.48);
         parts.push(sp);
       }
     } else if (style === 'muscle5') {
@@ -898,13 +917,9 @@ function getRimGeometry(style = 'split5', radius = 0.35, width = 0.28, sideSign 
       const count = 5;
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2;
-        const sp = new THREE.BoxGeometry(0.048, rRim * 0.80, 0.056);
+        const sp = new THREE.BoxGeometry(0.048, rRim * 0.8, 0.056);
         sp.rotateX(a);
-        sp.translate(
-          spokeX,
-          Math.cos(a) * rRim * 0.48,
-          Math.sin(a) * rRim * 0.48
-        );
+        sp.translate(spokeX, Math.cos(a) * rRim * 0.48, Math.sin(a) * rRim * 0.48);
         parts.push(sp);
       }
     } else {
@@ -914,11 +929,7 @@ function getRimGeometry(style = 'split5', radius = 0.35, width = 0.28, sideSign 
         const a = (i / count) * Math.PI * 2;
         const sp = new THREE.BoxGeometry(0.04, rRim * 0.78, 0.044);
         sp.rotateX(a);
-        sp.translate(
-          spokeX,
-          Math.cos(a) * rRim * 0.48,
-          Math.sin(a) * rRim * 0.48
-        );
+        sp.translate(spokeX, Math.cos(a) * rRim * 0.48, Math.sin(a) * rRim * 0.48);
         parts.push(sp);
       }
     }
@@ -1016,7 +1027,7 @@ function applyFinishToMaterial(mat, finish, colorHex, accentHex = 0x00f0ff) {
     mat.envMapIntensity = 0.45;
   } else if (f === 'pearl') {
     mat.metalness = 0.56;
-    mat.roughness = 0.20;
+    mat.roughness = 0.2;
     mat.clearcoat = 1.0;
     mat.clearcoatRoughness = 0.05;
     mat.iridescence = 0.88;
@@ -1094,16 +1105,100 @@ function addHeadlights(
           lensGeos.push(ring);
         }
       } else if (lensStyle === 'endurance') {
-        lensGeos.push(makeTransformedBox(0.065, 0.17, 0.12, sign * xOffset, yPos, zFront, -0.25, sign * -0.06, 0));
-        lensGeos.push(makeTransformedBox(0.18, 0.032, 0.09, sign * (xOffset - 0.05), yPos + 0.08, zFront + 0.02, 0, sign * -0.1, 0));
+        lensGeos.push(
+          makeTransformedBox(
+            0.065,
+            0.17,
+            0.12,
+            sign * xOffset,
+            yPos,
+            zFront,
+            -0.25,
+            sign * -0.06,
+            0
+          )
+        );
+        lensGeos.push(
+          makeTransformedBox(
+            0.18,
+            0.032,
+            0.09,
+            sign * (xOffset - 0.05),
+            yPos + 0.08,
+            zFront + 0.02,
+            0,
+            sign * -0.1,
+            0
+          )
+        );
       } else if (lensStyle === 'fang') {
-        lensGeos.push(makeTransformedBox(lensW, lensH * 0.8, 0.09, sign * xOffset, yPos, zFront, 0, sign * -yawAngle, sign * 0.08));
-        lensGeos.push(makeTransformedBox(0.045, 0.16, 0.08, sign * (xOffset + lensW * 0.42), yPos - 0.09, zFront + 0.02, 0, sign * -0.1, 0));
+        lensGeos.push(
+          makeTransformedBox(
+            lensW,
+            lensH * 0.8,
+            0.09,
+            sign * xOffset,
+            yPos,
+            zFront,
+            0,
+            sign * -yawAngle,
+            sign * 0.08
+          )
+        );
+        lensGeos.push(
+          makeTransformedBox(
+            0.045,
+            0.16,
+            0.08,
+            sign * (xOffset + lensW * 0.42),
+            yPos - 0.09,
+            zFront + 0.02,
+            0,
+            sign * -0.1,
+            0
+          )
+        );
       } else if (lensStyle === 'boxy') {
-        lensGeos.push(makeTransformedBox(lensW, 0.045, 0.07, sign * xOffset, yPos + 0.035, zFront, 0, sign * -0.06, 0));
-        lensGeos.push(makeTransformedBox(lensW * 0.86, 0.035, 0.07, sign * xOffset, yPos - 0.035, zFront, 0, sign * -0.06, 0));
+        lensGeos.push(
+          makeTransformedBox(
+            lensW,
+            0.045,
+            0.07,
+            sign * xOffset,
+            yPos + 0.035,
+            zFront,
+            0,
+            sign * -0.06,
+            0
+          )
+        );
+        lensGeos.push(
+          makeTransformedBox(
+            lensW * 0.86,
+            0.035,
+            0.07,
+            sign * xOffset,
+            yPos - 0.035,
+            zFront,
+            0,
+            sign * -0.06,
+            0
+          )
+        );
       } else {
-        lensGeos.push(makeTransformedBox(lensW, lensH, 0.085, sign * xOffset, yPos, zFront, 0, sign * -yawAngle, sign * 0.06));
+        lensGeos.push(
+          makeTransformedBox(
+            lensW,
+            lensH,
+            0.085,
+            sign * xOffset,
+            yPos,
+            zFront,
+            0,
+            sign * -yawAngle,
+            sign * 0.06
+          )
+        );
       }
     }
     const merged = mergeGeometries(lensGeos);
@@ -1202,8 +1297,32 @@ function addSignatureTaillights(bodyGroup, { width, yPos, zRear, style = 'bar' }
     const parts = [];
     if (style === 'quad_blades') {
       for (const sx of [-1, 1]) {
-        parts.push(makeTransformedBox(width * 0.34, 0.055, 0.08, sx * width * 0.29, yPos + 0.025, zRear, 0, sx * 0.12, sx * -0.05));
-        parts.push(makeTransformedBox(width * 0.26, 0.036, 0.08, sx * width * 0.32, yPos - 0.045, zRear, 0, sx * 0.12, sx * -0.05));
+        parts.push(
+          makeTransformedBox(
+            width * 0.34,
+            0.055,
+            0.08,
+            sx * width * 0.29,
+            yPos + 0.025,
+            zRear,
+            0,
+            sx * 0.12,
+            sx * -0.05
+          )
+        );
+        parts.push(
+          makeTransformedBox(
+            width * 0.26,
+            0.036,
+            0.08,
+            sx * width * 0.32,
+            yPos - 0.045,
+            zRear,
+            0,
+            sx * 0.12,
+            sx * -0.05
+          )
+        );
         parts.push(makeTransformedBox(0.06, 0.09, 0.24, sx * (width * 0.48), yPos, zRear - 0.11));
       }
     } else if (style === 'muscle_loop') {
@@ -1225,7 +1344,7 @@ function addSignatureTaillights(bodyGroup, { width, yPos, zRear, style = 'bar' }
     } else {
       parts.push(makeTransformedBox(width * 0.92, 0.075, 0.075, 0, yPos, zRear));
       for (const sx of [-1, 1]) {
-        parts.push(makeTransformedBox(0.07, 0.075, 0.24, sx * (width * 0.47), yPos, zRear - 0.10));
+        parts.push(makeTransformedBox(0.07, 0.075, 0.24, sx * (width * 0.47), yPos, zRear - 0.1));
       }
     }
     const merged = mergeGeometries(parts);
@@ -1319,10 +1438,23 @@ function buildSculptedSections(p) {
   const wr = p.wheelRadius;
   const bayHalf = wr + 0.09;
   const innerBayX = p.wheelX - 0.19; // safely inside inner tire face
-  const archClearY = wr * 2 + 0.02;  // clears top of tire cleanly
+  const archClearY = wr * 2 + 0.02; // clears top of tire cleanly
 
   // Helper returning 7-point half-section [x, y] from bottom-center to top-center
-  const sec = (z, wFloor, yBot, wLower, yLower, wWaist, yWaist, wShoulder, yShoulder, wDeck, yDeck, yCenter) => ({
+  const sec = (
+    z,
+    wFloor,
+    yBot,
+    wLower,
+    yLower,
+    wWaist,
+    yWaist,
+    wShoulder,
+    yShoulder,
+    wDeck,
+    yDeck,
+    yCenter
+  ) => ({
     z,
     half: [
       [0, yBot],
@@ -1347,33 +1479,215 @@ function buildSculptedSections(p) {
 
   return [
     // Front nose tip
-    sec(zF, hw * fTaper * 0.78, 0.21, hw * fTaper, 0.24, hw * (fTaper + 0.04), nH * 0.78, hw * (fTaper + 0.05), nH, hw * 0.56, nH + 0.03, nH + 0.04 - pontoonDip * 0.4),
+    sec(
+      zF,
+      hw * fTaper * 0.78,
+      0.21,
+      hw * fTaper,
+      0.24,
+      hw * (fTaper + 0.04),
+      nH * 0.78,
+      hw * (fTaper + 0.05),
+      nH,
+      hw * 0.56,
+      nH + 0.03,
+      nH + 0.04 - pontoonDip * 0.4
+    ),
     // Front bumper / splitter transition
-    sec(zF + 0.28, hw * 0.84, 0.20, hw * 0.92, 0.24, hw * 0.95, nH * 0.92, hw * 0.94, nH + 0.12, hw * 0.66, nH + 0.13, nH + 0.15 - pontoonDip * 0.7),
+    sec(
+      zF + 0.28,
+      hw * 0.84,
+      0.2,
+      hw * 0.92,
+      0.24,
+      hw * 0.95,
+      nH * 0.92,
+      hw * 0.94,
+      nH + 0.12,
+      hw * 0.66,
+      nH + 0.13,
+      nH + 0.15 - pontoonDip * 0.7
+    ),
     // Just ahead of front wheel well
-    sec(wzF - bayHalf - 0.06, hw * 0.86, 0.20, hw * 0.95, 0.25, hw * 0.97, sH * 0.74, hw * 0.96, sH * 0.92, hw * 0.68, hH - 0.03, hH - pontoonDip),
+    sec(
+      wzF - bayHalf - 0.06,
+      hw * 0.86,
+      0.2,
+      hw * 0.95,
+      0.25,
+      hw * 0.97,
+      sH * 0.74,
+      hw * 0.96,
+      sH * 0.92,
+      hw * 0.68,
+      hH - 0.03,
+      hH - pontoonDip
+    ),
     // Front wheel well front edge (lower tucked inside wheel)
-    sec(wzF - bayHalf + 0.04, innerBayX * 0.92, 0.21, innerBayX, 0.34, innerBayX + 0.03, archClearY, hw * 0.97, sH * 0.96, hw * 0.68, hH, hH + 0.02 - pontoonDip),
+    sec(
+      wzF - bayHalf + 0.04,
+      innerBayX * 0.92,
+      0.21,
+      innerBayX,
+      0.34,
+      innerBayX + 0.03,
+      archClearY,
+      hw * 0.97,
+      sH * 0.96,
+      hw * 0.68,
+      hH,
+      hH + 0.02 - pontoonDip
+    ),
     // Front wheel center
-    sec(wzF, innerBayX * 0.92, 0.21, innerBayX, 0.36, innerBayX + 0.04, archClearY + 0.02, hw * 0.98, sH * 0.98, hw * 0.68, hH + 0.02, hH + 0.04 - pontoonDip),
+    sec(
+      wzF,
+      innerBayX * 0.92,
+      0.21,
+      innerBayX,
+      0.36,
+      innerBayX + 0.04,
+      archClearY + 0.02,
+      hw * 0.98,
+      sH * 0.98,
+      hw * 0.68,
+      hH + 0.02,
+      hH + 0.04 - pontoonDip
+    ),
     // Front wheel well rear edge
-    sec(wzF + bayHalf - 0.04, innerBayX * 0.92, 0.21, innerBayX, 0.34, innerBayX + 0.03, archClearY, hw * 0.96, sH * 0.98, hw * 0.68, hH + 0.04, hH + 0.06 - pontoonDip * 0.6),
+    sec(
+      wzF + bayHalf - 0.04,
+      innerBayX * 0.92,
+      0.21,
+      innerBayX,
+      0.34,
+      innerBayX + 0.03,
+      archClearY,
+      hw * 0.96,
+      sH * 0.98,
+      hw * 0.68,
+      hH + 0.04,
+      hH + 0.06 - pontoonDip * 0.6
+    ),
     // Just behind front wheel well -> cowl / door front
-    sec(wzF + bayHalf + 0.12, hw * 0.86, 0.20, hw * 0.93, 0.25, hw * 0.95 * waistTuck, sH * 0.76, hw * 0.95, sH, hw * 0.70, hH + 0.06, hH + 0.07),
+    sec(
+      wzF + bayHalf + 0.12,
+      hw * 0.86,
+      0.2,
+      hw * 0.93,
+      0.25,
+      hw * 0.95 * waistTuck,
+      sH * 0.76,
+      hw * 0.95,
+      sH,
+      hw * 0.7,
+      hH + 0.06,
+      hH + 0.07
+    ),
     // Mid-door sculpted waist
-    sec((wzF + wzR) * 0.5, hw * 0.85, 0.20, hw * 0.92 * waistTuck, 0.25, hw * 0.94 * waistTuck, sH * 0.78, hw * 0.95, sH + 0.02, hw * 0.72, sH + 0.04, sH + 0.05),
+    sec(
+      (wzF + wzR) * 0.5,
+      hw * 0.85,
+      0.2,
+      hw * 0.92 * waistTuck,
+      0.25,
+      hw * 0.94 * waistTuck,
+      sH * 0.78,
+      hw * 0.95,
+      sH + 0.02,
+      hw * 0.72,
+      sH + 0.04,
+      sH + 0.05
+    ),
     // Just ahead of rear wheel well (haunch flare begins)
-    sec(wzR - bayHalf - 0.12, hw * 0.87, 0.20, hw * 0.95, 0.26, hw * 0.97, sH * 0.80, hw * 0.98, sH + 0.05, hw * 0.72, rH - 0.02, rH),
+    sec(
+      wzR - bayHalf - 0.12,
+      hw * 0.87,
+      0.2,
+      hw * 0.95,
+      0.26,
+      hw * 0.97,
+      sH * 0.8,
+      hw * 0.98,
+      sH + 0.05,
+      hw * 0.72,
+      rH - 0.02,
+      rH
+    ),
     // Rear wheel well front edge
-    sec(wzR - bayHalf + 0.04, innerBayX * 0.92, 0.21, innerBayX, 0.36, innerBayX + 0.03, archClearY + 0.02, hw * 1.0, sH + 0.07, hw * 0.72, rH, rH + 0.02),
+    sec(
+      wzR - bayHalf + 0.04,
+      innerBayX * 0.92,
+      0.21,
+      innerBayX,
+      0.36,
+      innerBayX + 0.03,
+      archClearY + 0.02,
+      hw * 1.0,
+      sH + 0.07,
+      hw * 0.72,
+      rH,
+      rH + 0.02
+    ),
     // Rear wheel center
-    sec(wzR, innerBayX * 0.92, 0.21, innerBayX, 0.38, innerBayX + 0.04, archClearY + 0.03, hw * 1.0, sH + 0.08, hw * 0.72, rH + 0.01, rH + 0.03),
+    sec(
+      wzR,
+      innerBayX * 0.92,
+      0.21,
+      innerBayX,
+      0.38,
+      innerBayX + 0.04,
+      archClearY + 0.03,
+      hw * 1.0,
+      sH + 0.08,
+      hw * 0.72,
+      rH + 0.01,
+      rH + 0.03
+    ),
     // Rear wheel well rear edge
-    sec(wzR + bayHalf - 0.04, innerBayX * 0.92, 0.21, innerBayX, 0.36, innerBayX + 0.03, archClearY + 0.02, hw * 0.98, sH + 0.07, hw * 0.70, rH + 0.01, rH + 0.03),
+    sec(
+      wzR + bayHalf - 0.04,
+      innerBayX * 0.92,
+      0.21,
+      innerBayX,
+      0.36,
+      innerBayX + 0.03,
+      archClearY + 0.02,
+      hw * 0.98,
+      sH + 0.07,
+      hw * 0.7,
+      rH + 0.01,
+      rH + 0.03
+    ),
     // Rear quarter behind wheel
-    sec(wzR + bayHalf + 0.10, hw * 0.86, 0.22, hw * 0.94, 0.28, hw * 0.96, sH * 0.84, hw * 0.96, rH - 0.01, hw * 0.68, rH + 0.01, rH + 0.02),
+    sec(
+      wzR + bayHalf + 0.1,
+      hw * 0.86,
+      0.22,
+      hw * 0.94,
+      0.28,
+      hw * 0.96,
+      sH * 0.84,
+      hw * 0.96,
+      rH - 0.01,
+      hw * 0.68,
+      rH + 0.01,
+      rH + 0.02
+    ),
     // Tail transom
-    sec(zR, hw * rTaper * 0.84, tH, hw * rTaper, tH + 0.07, hw * (rTaper + 0.04), rH * 0.82, hw * rTaper, rH - 0.01, hw * 0.62, rH, rH + 0.01),
+    sec(
+      zR,
+      hw * rTaper * 0.84,
+      tH,
+      hw * rTaper,
+      tH + 0.07,
+      hw * (rTaper + 0.04),
+      rH * 0.82,
+      hw * rTaper,
+      rH - 0.01,
+      hw * 0.62,
+      rH,
+      rH + 0.01
+    ),
   ];
 }
 
@@ -1395,17 +1709,17 @@ function getPlayerBlueprint(carId) {
         wheelX: 2.14 * 0.5 - 0.145,
         rimStyle: 'jdm6',
         flareDepth: 0.24,
-        noseHeight: 0.50,
+        noseHeight: 0.5,
         hoodHeight: 0.71,
         shoulderHeight: 0.77,
         rearDeckHeight: 0.84,
         tailBottom: 0.25,
         noseTaper: 0.78,
-        tailTaper: 0.90,
-        waistTuck: 0.90,
+        tailTaper: 0.9,
+        waistTuck: 0.9,
         pontoonDip: 0.0,
         cabin: {
-          zWindshieldBot: -1.10,
+          zWindshieldBot: -1.1,
           zRoofFront: -0.44,
           zRoofRear: 0.62,
           zRearBot: 1.62,
@@ -1419,7 +1733,10 @@ function getPlayerBlueprint(carId) {
         headlightStyle: 'fang',
         taillightStyle: 'quad_blades',
         raceNumber: '90',
-        exhausts: [[-0.60, 0.28, 2.34], [0.60, 0.28, 2.34]],
+        exhausts: [
+          [-0.6, 0.28, 2.34],
+          [0.6, 0.28, 2.34],
+        ],
       };
 
     case 'valkyrie':
@@ -1437,7 +1754,7 @@ function getPlayerBlueprint(carId) {
         wheelWidth: 0.29,
         wheelX: 2.08 * 0.5 - 0.145,
         rimStyle: 'split5',
-        flareDepth: 0.20,
+        flareDepth: 0.2,
         noseHeight: 0.42,
         hoodHeight: 0.64,
         shoulderHeight: 0.69,
@@ -1452,17 +1769,20 @@ function getPlayerBlueprint(carId) {
           zRoofFront: -0.34,
           zRoofRear: 0.66,
           zRearBot: 1.72,
-          yBase: 0.60,
+          yBase: 0.6,
           yRoof: 1.04,
           yRearBase: 0.73,
-          wBase: 0.70,
-          wRoof: 0.50,
+          wBase: 0.7,
+          wRoof: 0.5,
           fastback: true,
         },
         headlightStyle: 'fang',
         taillightStyle: 'quad_blades',
         raceNumber: '01',
-        exhausts: [[-0.22, 0.37, 2.40], [0.22, 0.37, 2.40]],
+        exhausts: [
+          [-0.22, 0.37, 2.4],
+          [0.22, 0.37, 2.4],
+        ],
       };
 
     case 'kitsune':
@@ -1548,25 +1868,30 @@ function getPlayerBlueprint(carId) {
         headlightStyle: 'quad_round',
         taillightStyle: 'muscle_loop',
         raceNumber: '66',
-        exhausts: [[-0.64, 0.26, 2.43], [-0.46, 0.26, 2.43], [0.46, 0.26, 2.43], [0.64, 0.26, 2.43]],
+        exhausts: [
+          [-0.64, 0.26, 2.43],
+          [-0.46, 0.26, 2.43],
+          [0.46, 0.26, 2.43],
+          [0.64, 0.26, 2.43],
+        ],
       };
 
     case 'apex':
       return {
         id: 'apex',
-        width: 2.10,
+        width: 2.1,
         height: 1.04,
         length: 4.92,
         radius: 1.78,
         zFront: -2.46,
         zRear: 2.46,
         wheelZFront: -1.52,
-        wheelZRear: 1.50,
+        wheelZRear: 1.5,
         wheelRadius: 0.35,
-        wheelWidth: 0.30,
-        wheelX: 2.10 * 0.5 - 0.14,
+        wheelWidth: 0.3,
+        wheelX: 2.1 * 0.5 - 0.14,
         rimStyle: 'aero_cover',
-        flareDepth: 0.20,
+        flareDepth: 0.2,
         noseHeight: 0.44,
         hoodHeight: 0.72,
         shoulderHeight: 0.75,
@@ -1585,13 +1910,16 @@ function getPlayerBlueprint(carId) {
           yRoof: 1.02,
           yRearBase: 0.68,
           wBase: 0.56, // narrow endurance bubble cockpit
-          wRoof: 0.40,
+          wRoof: 0.4,
           fastback: true,
         },
         headlightStyle: 'endurance',
         taillightStyle: 'lmp_blade',
         raceNumber: '99',
-        exhausts: [[-0.20, 0.34, 2.48], [0.20, 0.34, 2.48]],
+        exhausts: [
+          [-0.2, 0.34, 2.48],
+          [0.2, 0.34, 2.48],
+        ],
       };
 
     case 'specter':
@@ -1599,7 +1927,7 @@ function getPlayerBlueprint(carId) {
       return {
         id: 'specter',
         width: 1.98,
-        height: 1.20,
+        height: 1.2,
         length: 4.52,
         radius: 1.65,
         zFront: -2.26,
@@ -1614,7 +1942,7 @@ function getPlayerBlueprint(carId) {
         noseHeight: 0.48,
         hoodHeight: 0.69,
         shoulderHeight: 0.75,
-        rearDeckHeight: 0.80,
+        rearDeckHeight: 0.8,
         tailBottom: 0.23,
         noseTaper: 0.76,
         tailTaper: 0.88,
@@ -1623,8 +1951,8 @@ function getPlayerBlueprint(carId) {
         cabin: {
           zWindshieldBot: -1.04,
           zRoofFront: -0.36,
-          zRoofRear: 0.60,
-          zRearBot: 1.60,
+          zRoofRear: 0.6,
+          zRearBot: 1.6,
           yBase: 0.69,
           yRoof: 1.17,
           yRearBase: 0.77,
@@ -1635,7 +1963,10 @@ function getPlayerBlueprint(carId) {
         headlightStyle: 'sleek',
         taillightStyle: 'bar',
         raceNumber: '07',
-        exhausts: [[-0.56, 0.27, 2.28], [0.56, 0.27, 2.28]],
+        exhausts: [
+          [-0.56, 0.27, 2.28],
+          [0.56, 0.27, 2.28],
+        ],
       };
   }
 }
@@ -1716,7 +2047,17 @@ function getPlayerCarGeometries(bp) {
     const mirrorY = bp.shoulderHeight + 0.07;
     const mirrorX = bp.width * 0.49;
     for (const sx of [-1, 1]) {
-      const pod = makeTransformedBox(0.15, 0.075, 0.13, sx * (mirrorX + 0.05), mirrorY + 0.03, mirrorZ, 0, sx * -0.18, 0);
+      const pod = makeTransformedBox(
+        0.15,
+        0.075,
+        0.13,
+        sx * (mirrorX + 0.05),
+        mirrorY + 0.03,
+        mirrorZ,
+        0,
+        sx * -0.18,
+        0
+      );
       parts.push(pod);
     }
 
@@ -1774,13 +2115,45 @@ function getPlayerCarGeometries(bp) {
       }
 
       // Side skirt + front/rear aero winglets
-      parts.push(makeTransformedBox(0.16, 0.08, (bp.wheelZRear - bp.wheelZFront) - bp.wheelRadius * 2.1, sx * (hw - 0.04), 0.19, (bp.wheelZFront + bp.wheelZRear) * 0.5));
+      parts.push(
+        makeTransformedBox(
+          0.16,
+          0.08,
+          bp.wheelZRear - bp.wheelZFront - bp.wheelRadius * 2.1,
+          sx * (hw - 0.04),
+          0.19,
+          (bp.wheelZFront + bp.wheelZRear) * 0.5
+        )
+      );
       // Front splitter canard
-      parts.push(makeTransformedBox(0.045, 0.10, 0.28, sx * (hw * 0.94), 0.24, zF + 0.18, 0.15, sx * 0.12, 0));
+      parts.push(
+        makeTransformedBox(0.045, 0.1, 0.28, sx * (hw * 0.94), 0.24, zF + 0.18, 0.15, sx * 0.12, 0)
+      );
       // Mirror stalk
-      parts.push(makeTransformedBox(0.08, 0.03, 0.05, sx * (hw - 0.02), bp.shoulderHeight + 0.05, c.zWindshieldBot + 0.18));
+      parts.push(
+        makeTransformedBox(
+          0.08,
+          0.03,
+          0.05,
+          sx * (hw - 0.02),
+          bp.shoulderHeight + 0.05,
+          c.zWindshieldBot + 0.18
+        )
+      );
       // B-pillar blackout post
-      parts.push(makeTransformedBox(0.03, c.yRoof - c.yBase - 0.06, 0.08, sx * (c.wBase * 0.84), (c.yRoof + c.yBase) * 0.5, (c.zRoofFront + c.zRoofRear) * 0.42, 0, 0, sx * -0.26));
+      parts.push(
+        makeTransformedBox(
+          0.03,
+          c.yRoof - c.yBase - 0.06,
+          0.08,
+          sx * (c.wBase * 0.84),
+          (c.yRoof + c.yBase) * 0.5,
+          (c.zRoofFront + c.zRoofRear) * 0.42,
+          0,
+          0,
+          sx * -0.26
+        )
+      );
     }
 
     // Front splitter tray + recessed grille cavity
@@ -1793,7 +2166,9 @@ function getPlayerCarGeometries(bp) {
       parts.push(makeTransformedBox(0.032, 0.16, 0.28, fx, 0.23, zR - 0.05));
     }
     // Recessed taillight housing backing
-    parts.push(makeTransformedBox(bp.width * 0.84, 0.14, 0.09, 0, bp.rearDeckHeight - 0.12, zR - 0.03));
+    parts.push(
+      makeTransformedBox(bp.width * 0.84, 0.14, 0.09, 0, bp.rearDeckHeight - 0.12, zR - 0.03)
+    );
 
     const merged = mergeGeometries(parts);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
@@ -1809,12 +2184,25 @@ function getPlayerCarGeometries(bp) {
 
   const hoodSecs = sections.slice(0, Math.max(2, hoodEndIdx + 1));
   const roofSecs = roofCapSections;
-  const trunkSecs = rearStartIdx >= 0
-    ? sections.slice(rearStartIdx)
-    : [
-        { z: c.zRearBot, half: [[0, bp.rearDeckHeight], [bp.width * 0.35, bp.rearDeckHeight]] },
-        { z: bp.zRear, half: [[0, bp.rearDeckHeight], [bp.width * 0.35, bp.rearDeckHeight]] },
-      ];
+  const trunkSecs =
+    rearStartIdx >= 0
+      ? sections.slice(rearStartIdx)
+      : [
+          {
+            z: c.zRearBot,
+            half: [
+              [0, bp.rearDeckHeight],
+              [bp.width * 0.35, bp.rearDeckHeight],
+            ],
+          },
+          {
+            z: bp.zRear,
+            half: [
+              [0, bp.rearDeckHeight],
+              [bp.width * 0.35, bp.rearDeckHeight],
+            ],
+          },
+        ];
 
   const stripesGeo = getCachedGeo(`${prefix}:livery:stripes`, () => {
     const parts = [];
@@ -1836,13 +2224,22 @@ function getPlayerCarGeometries(bp) {
     const parts = [];
     // Wide center band + flanking door slashes
     parts.push(createStripeRibbonGeometry(hoodSecs, -0.22, 0.22, 0.007));
-    parts.push(createStripeRibbonGeometry(roofSecs, -0.20, 0.20, 0.007));
+    parts.push(createStripeRibbonGeometry(roofSecs, -0.2, 0.2, 0.007));
     parts.push(createStripeRibbonGeometry(trunkSecs, -0.22, 0.22, 0.007));
 
     // Side rocker racing stripe
     const sideX = bp.width * 0.5 * (bp.waistTuck ?? 0.93) * 0.94 + 0.012;
     for (const sx of [-1, 1]) {
-      parts.push(makeTransformedBox(0.016, 0.09, (bp.wheelZRear - bp.wheelZFront) * 0.68, sx * sideX, 0.34, (bp.wheelZFront + bp.wheelZRear) * 0.5));
+      parts.push(
+        makeTransformedBox(
+          0.016,
+          0.09,
+          (bp.wheelZRear - bp.wheelZFront) * 0.68,
+          sx * sideX,
+          0.34,
+          (bp.wheelZFront + bp.wheelZRear) * 0.5
+        )
+      );
     }
     const merged = mergeGeometries(parts);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
@@ -1850,8 +2247,16 @@ function getPlayerCarGeometries(bp) {
   });
 
   const splitGeo = getCachedGeo(`${prefix}:livery:split`, () => {
-    const hullLeft = createLoftedHull(sections, { creaseAngle: 40, sideFilter: 'left', inflate: 0.005 });
-    const roofLeft = createLoftedHull(roofCapSections, { creaseAngle: 36, sideFilter: 'left', inflate: 0.005 });
+    const hullLeft = createLoftedHull(sections, {
+      creaseAngle: 40,
+      sideFilter: 'left',
+      inflate: 0.005,
+    });
+    const roofLeft = createLoftedHull(roofCapSections, {
+      creaseAngle: 36,
+      sideFilter: 'left',
+      inflate: 0.005,
+    });
     const merged = mergeGeometries([hullLeft, roofLeft]);
     hullLeft.dispose();
     roofLeft.dispose();
@@ -1862,7 +2267,7 @@ function getPlayerCarGeometries(bp) {
     const parts = [
       createStripeRibbonGeometry(hoodSecs, -0.42, 0.42, 0.007),
       createStripeRibbonGeometry(roofSecs, -c.wRoof * 0.72, c.wRoof * 0.72, 0.008),
-      createStripeRibbonGeometry(trunkSecs, -0.40, 0.40, 0.007),
+      createStripeRibbonGeometry(trunkSecs, -0.4, 0.4, 0.007),
     ];
     const merged = mergeGeometries(parts);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
@@ -1906,13 +2311,19 @@ function getModelSpecificAeroGeos(bp) {
       }
     } else if (bp.id === 'kitsune') {
       // Rally roof-mounted wing + side endplates
-      parts.push(makeTransformedBox(w * 0.86, 0.052, 0.30, 0, 1.38, bp.cabin.zRoofRear + 0.08, -0.10, 0, 0));
+      parts.push(
+        makeTransformedBox(w * 0.86, 0.052, 0.3, 0, 1.38, bp.cabin.zRoofRear + 0.08, -0.1, 0, 0)
+      );
       for (const sx of [-1, 1]) {
-        parts.push(makeTransformedBox(0.04, 0.18, 0.32, sx * (w * 0.44), 1.35, bp.cabin.zRoofRear + 0.08));
+        parts.push(
+          makeTransformedBox(0.04, 0.18, 0.32, sx * (w * 0.44), 1.35, bp.cabin.zRoofRear + 0.08)
+        );
       }
     } else if (bp.id === 'brute') {
       // Muscular ducktail lip spoiler + hood power bulge
-      parts.push(makeTransformedBox(w * 0.88, 0.11, 0.14, 0, bp.rearDeckHeight + 0.06, zR - 0.08, 0.45, 0, 0));
+      parts.push(
+        makeTransformedBox(w * 0.88, 0.11, 0.14, 0, bp.rearDeckHeight + 0.06, zR - 0.08, 0.45, 0, 0)
+      );
       parts.push(makeTransformedBox(0.76, 0.065, 1.28, 0, bp.hoodHeight + 0.02, -1.52, 0.04, 0, 0));
     } else if (bp.id === 'apex') {
       // Tall LMP shark fin + massive rear wing endplates + roof air scoop
@@ -1923,7 +2334,7 @@ function getModelSpecificAeroGeos(bp) {
       }
     } else {
       // Specter pedestal street wing
-      parts.push(makeTransformedBox(w * 0.90, 0.045, 0.26, 0, 0.99, zR - 0.14, -0.08, 0, 0));
+      parts.push(makeTransformedBox(w * 0.9, 0.045, 0.26, 0, 0.99, zR - 0.14, -0.08, 0, 0));
       for (const sx of [-1, 1]) {
         parts.push(makeTransformedBox(0.036, 0.14, 0.28, sx * (w * 0.45), 0.99, zR - 0.14));
       }
@@ -1942,37 +2353,43 @@ function getModelSpecificAeroGeos(bp) {
       }
       // Side intake blades
       for (const sx of [-1, 1]) {
-        parts.push(makeTransformedBox(0.06, 0.28, 0.44, sx * (w * 0.45), 0.50, 0.74, 0, sx * 0.14, 0));
+        parts.push(
+          makeTransformedBox(0.06, 0.28, 0.44, sx * (w * 0.45), 0.5, 0.74, 0, sx * 0.14, 0)
+        );
       }
     } else if (bp.id === 'ronin') {
       // Swan-neck GT wing + rear window louvers
       parts.push(makeTransformedBox(w * 1.04, 0.052, 0.32, 0, 1.15, zR - 0.12, -0.11, 0, 0));
       for (const sx of [-0.68, 0.68]) {
-        parts.push(makeTransformedBox(0.055, 0.36, 0.20, sx, 0.97, zR - 0.15));
+        parts.push(makeTransformedBox(0.055, 0.36, 0.2, sx, 0.97, zR - 0.15));
       }
       for (let i = 0; i < 3; i++) {
-        parts.push(makeTransformedBox(w * 0.50, 0.028, 0.13, 0, 1.07 - i * 0.09, 0.90 + i * 0.20, 0.35, 0, 0));
+        parts.push(
+          makeTransformedBox(w * 0.5, 0.028, 0.13, 0, 1.07 - i * 0.09, 0.9 + i * 0.2, 0.35, 0, 0)
+        );
       }
     } else if (bp.id === 'kitsune') {
       // Hatch roof wing uprights + front bumper intercooler mesh + hood scoop
       for (const sx of [-0.54, 0.54]) {
         parts.push(makeTransformedBox(0.05, 0.14, 0.18, sx, 1.32, bp.cabin.zRoofRear + 0.02));
       }
-      parts.push(makeTransformedBox(0.54, 0.055, 0.34, 0, bp.hoodHeight + 0.015, -1.30, 0.08, 0, 0));
-      parts.push(makeTransformedBox(w * 0.62, 0.18, 0.12, 0, 0.31, zF + 0.10));
+      parts.push(makeTransformedBox(0.54, 0.055, 0.34, 0, bp.hoodHeight + 0.015, -1.3, 0.08, 0, 0));
+      parts.push(makeTransformedBox(w * 0.62, 0.18, 0.12, 0, 0.31, zF + 0.1));
     } else if (bp.id === 'brute') {
       // Supercharger blower housing base + wide grille chin
       parts.push(makeTransformedBox(0.42, 0.14, 0.62, 0, bp.hoodHeight + 0.08, -1.48));
-      parts.push(makeTransformedBox(w * 0.86, 0.20, 0.12, 0, 0.42, zF + 0.08));
+      parts.push(makeTransformedBox(w * 0.86, 0.2, 0.12, 0, 0.42, zF + 0.08));
     } else if (bp.id === 'apex') {
       // Huge LMP multi-element rear wing + pontoon wheel arch vents
-      parts.push(makeTransformedBox(w * 1.02, 0.05, 0.40, 0, 1.06, zR - 0.16, -0.08, 0, 0));
-      parts.push(makeTransformedBox(w * 0.98, 0.035, 0.20, 0, 0.95, zR - 0.12, -0.14, 0, 0));
+      parts.push(makeTransformedBox(w * 1.02, 0.05, 0.4, 0, 1.06, zR - 0.16, -0.08, 0, 0));
+      parts.push(makeTransformedBox(w * 0.98, 0.035, 0.2, 0, 0.95, zR - 0.12, -0.14, 0, 0));
       for (const sx of [-0.46, 0.46]) {
         parts.push(makeTransformedBox(0.045, 0.32, 0.26, sx, 0.86, zR - 0.22));
       }
       for (const sx of [-1, 1]) {
-        parts.push(makeTransformedBox(0.28, 0.03, 0.38, sx * (w * 0.35), 0.74, bp.wheelZFront + 0.05));
+        parts.push(
+          makeTransformedBox(0.28, 0.03, 0.38, sx * (w * 0.35), 0.74, bp.wheelZFront + 0.05)
+        );
       }
     } else {
       // Specter wing pylons + hood NACA extractors
@@ -1980,7 +2397,9 @@ function getModelSpecificAeroGeos(bp) {
         parts.push(makeTransformedBox(0.05, 0.22, 0.18, sx, 0.87, zR - 0.16));
       }
       for (const sx of [-0.28, 0.28]) {
-        parts.push(makeTransformedBox(0.22, 0.025, 0.36, sx, bp.hoodHeight + 0.015, -1.34, 0.11, 0, 0));
+        parts.push(
+          makeTransformedBox(0.22, 0.025, 0.36, sx, bp.hoodHeight + 0.015, -1.34, 0.11, 0, 0)
+        );
       }
     }
     const merged = mergeGeometries(parts);
@@ -2000,7 +2419,7 @@ function getModelSpecificAeroGeos(bp) {
     // Brute supercharger chrome bug-catcher scoop + 3 butterfly valves
     if (bp.id === 'brute') {
       parts.push(makeTransformedBox(0.36, 0.11, 0.36, 0, bp.hoodHeight + 0.18, -1.56));
-      for (const bx of [-0.10, 0, 0.10]) {
+      for (const bx of [-0.1, 0, 0.1]) {
         const valve = new THREE.CylinderGeometry(0.042, 0.042, 0.04, 10);
         valve.rotateX(Math.PI / 2);
         valve.translate(bx, bp.hoodHeight + 0.185, -1.75);
@@ -2043,7 +2462,12 @@ function buildPlayerCar(carId, options) {
 
   // Per-instance dynamic player materials (disposed cleanly when hot-swapping cars)
   const bodyMat = new THREE.MeshPhysicalMaterial({ color: currentCustom.bodyColor });
-  applyFinishToMaterial(bodyMat, currentCustom.finish, currentCustom.bodyColor, currentCustom.accentColor);
+  applyFinishToMaterial(
+    bodyMat,
+    currentCustom.finish,
+    currentCustom.bodyColor,
+    currentCustom.accentColor
+  );
 
   const liveryPaintMat = new THREE.MeshPhysicalMaterial({
     color: currentCustom.accentColor,
@@ -2051,7 +2475,12 @@ function buildPlayerCar(carId, options) {
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
-  applyFinishToMaterial(liveryPaintMat, currentCustom.finish, currentCustom.accentColor, currentCustom.bodyColor);
+  applyFinishToMaterial(
+    liveryPaintMat,
+    currentCustom.finish,
+    currentCustom.accentColor,
+    currentCustom.bodyColor
+  );
 
   const carbonTex = getCarbonTexture();
   const carbonMat = new THREE.MeshPhysicalMaterial({
@@ -2121,24 +2550,28 @@ function buildPlayerCar(carId, options) {
     envMapIntensity: 1.35,
   });
 
-  const tireMat = getSharedMaterial('tire:player', () =>
-    new THREE.MeshStandardMaterial({
-      color: 0x0d1016,
-      roughness: 0.84,
-      metalness: 0.08,
-      envMap,
-      envMapIntensity: 0.25,
-    })
+  const tireMat = getSharedMaterial(
+    'tire:player',
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: 0x0d1016,
+        roughness: 0.84,
+        metalness: 0.08,
+        envMap,
+        envMapIntensity: 0.25,
+      })
   );
 
-  const rotorMat = getSharedMaterial('rotor:shared', () =>
-    new THREE.MeshStandardMaterial({
-      color: 0x7b8699,
-      roughness: 0.32,
-      metalness: 0.88,
-      envMap,
-      envMapIntensity: 0.9,
-    })
+  const rotorMat = getSharedMaterial(
+    'rotor:shared',
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: 0x7b8699,
+        roughness: 0.32,
+        metalness: 0.88,
+        envMap,
+        envMapIntensity: 0.9,
+      })
   );
 
   // Assemble sculpted geometries
@@ -2195,9 +2628,9 @@ function buildPlayerCar(carId, options) {
         makeTransformedBox(
           0.028,
           0.026,
-          (bp.wheelZRear - bp.wheelZFront) - bp.wheelRadius * 2.2,
+          bp.wheelZRear - bp.wheelZFront - bp.wheelRadius * 2.2,
           sx * (bp.width * 0.49),
-          0.20,
+          0.2,
           (bp.wheelZFront + bp.wheelZRear) * 0.5
         )
       );
@@ -2315,10 +2748,46 @@ function buildPlayerCar(carId, options) {
   const wR = bp.wheelRadius;
   const wW = bp.wheelWidth;
   const wx = bp.wheelX;
-  const fl = buildWheel({ tireMat, rimMat, rotorMat, caliperMat, rimStyle: bp.rimStyle, radius: wR, width: wW, sideSign: -1 });
-  const fr = buildWheel({ tireMat, rimMat, rotorMat, caliperMat, rimStyle: bp.rimStyle, radius: wR, width: wW, sideSign: 1 });
-  const rl = buildWheel({ tireMat, rimMat, rotorMat, caliperMat, rimStyle: bp.rimStyle, radius: wR, width: wW * 1.06, sideSign: -1 });
-  const rr = buildWheel({ tireMat, rimMat, rotorMat, caliperMat, rimStyle: bp.rimStyle, radius: wR, width: wW * 1.06, sideSign: 1 });
+  const fl = buildWheel({
+    tireMat,
+    rimMat,
+    rotorMat,
+    caliperMat,
+    rimStyle: bp.rimStyle,
+    radius: wR,
+    width: wW,
+    sideSign: -1,
+  });
+  const fr = buildWheel({
+    tireMat,
+    rimMat,
+    rotorMat,
+    caliperMat,
+    rimStyle: bp.rimStyle,
+    radius: wR,
+    width: wW,
+    sideSign: 1,
+  });
+  const rl = buildWheel({
+    tireMat,
+    rimMat,
+    rotorMat,
+    caliperMat,
+    rimStyle: bp.rimStyle,
+    radius: wR,
+    width: wW * 1.06,
+    sideSign: -1,
+  });
+  const rr = buildWheel({
+    tireMat,
+    rimMat,
+    rotorMat,
+    caliperMat,
+    rimStyle: bp.rimStyle,
+    radius: wR,
+    width: wW * 1.06,
+    sideSign: 1,
+  });
 
   fl.position.set(-wx, wR, bp.wheelZFront);
   fr.position.set(wx, wR, bp.wheelZFront);
@@ -2369,8 +2838,18 @@ function buildPlayerCar(carId, options) {
         currentCustom.underglow = custom.underglow;
       }
 
-      applyFinishToMaterial(bodyMat, currentCustom.finish, currentCustom.bodyColor, currentCustom.accentColor);
-      applyFinishToMaterial(liveryPaintMat, currentCustom.finish, currentCustom.accentColor, currentCustom.bodyColor);
+      applyFinishToMaterial(
+        bodyMat,
+        currentCustom.finish,
+        currentCustom.bodyColor,
+        currentCustom.accentColor
+      );
+      applyFinishToMaterial(
+        liveryPaintMat,
+        currentCustom.finish,
+        currentCustom.accentColor,
+        currentCustom.bodyColor
+      );
       applyDamageAppearance();
 
       rimMat.color.setHex(currentCustom.rimColor);
@@ -2442,15 +2921,15 @@ function buildPoliceCar(kind = 'police', options = {}) {
   const isMuscle = kind === 'police_muscle';
 
   const dims = isSUV
-    ? { width: 2.20, height: 1.72, length: 5.02, radius: 1.95 }
+    ? { width: 2.2, height: 1.72, length: 5.02, radius: 1.95 }
     : isMuscle
-      ? { width: 2.08, height: 1.28, length: 4.80, radius: 1.75 }
+      ? { width: 2.08, height: 1.28, length: 4.8, radius: 1.75 }
       : { width: 2.02, height: 1.32, length: 4.65, radius: 1.68 };
 
   const wheelRadius = isSUV ? 0.43 : 0.35;
   const wheelWidth = isSUV ? 0.31 : 0.28;
   const wzF = isSUV ? -1.52 : isMuscle ? -1.46 : -1.38;
-  const wzR = isSUV ? 1.50 : isMuscle ? 1.44 : 1.38;
+  const wzR = isSUV ? 1.5 : isMuscle ? 1.44 : 1.38;
   const wheelX = dims.width * 0.5 - (isSUV ? 0.15 : 0.13);
 
   const root = new THREE.Group();
@@ -2462,62 +2941,74 @@ function buildPoliceCar(kind = 'police', options = {}) {
   const envMap = getSharedEnvMap();
   const bodyColorHex = options.bodyColor ?? 0x0c111d;
 
-  const darkBodyMat = getSharedMaterial(`police:body:${bodyColorHex.toString(16)}`, () =>
-    new THREE.MeshPhysicalMaterial({
-      color: bodyColorHex,
-      roughness: 0.24,
-      metalness: 0.72,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.08,
-      envMap,
-      envMapIntensity: 1.05,
-    })
+  const darkBodyMat = getSharedMaterial(
+    `police:body:${bodyColorHex.toString(16)}`,
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: bodyColorHex,
+        roughness: 0.24,
+        metalness: 0.72,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.08,
+        envMap,
+        envMapIntensity: 1.05,
+      })
   );
-  const whiteMat = getSharedMaterial('police:white', () =>
-    new THREE.MeshPhysicalMaterial({
-      color: 0xe6edf8,
-      roughness: 0.26,
-      metalness: 0.22,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.1,
-      envMap,
-      envMapIntensity: 0.95,
-    })
+  const whiteMat = getSharedMaterial(
+    'police:white',
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: 0xe6edf8,
+        roughness: 0.26,
+        metalness: 0.22,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.1,
+        envMap,
+        envMapIntensity: 0.95,
+      })
   );
-  const glassMat = getSharedMaterial('ai:glass', () =>
-    new THREE.MeshPhysicalMaterial({
-      color: 0x050a14,
-      roughness: 0.06,
-      metalness: 0.18,
-      clearcoat: 0.95,
-      envMap,
-      envMapIntensity: 1.2,
-    })
+  const glassMat = getSharedMaterial(
+    'ai:glass',
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: 0x050a14,
+        roughness: 0.06,
+        metalness: 0.18,
+        clearcoat: 0.95,
+        envMap,
+        envMapIntensity: 1.2,
+      })
   );
-  const trimMat = getSharedMaterial('ai:darkTrim', () =>
-    new THREE.MeshStandardMaterial({
-      color: 0x0a0e16,
-      roughness: 0.65,
-      metalness: 0.45,
-      envMap,
-      envMapIntensity: 0.4,
-    })
+  const trimMat = getSharedMaterial(
+    'ai:darkTrim',
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: 0x0a0e16,
+        roughness: 0.65,
+        metalness: 0.45,
+        envMap,
+        envMapIntensity: 0.4,
+      })
   );
-  const tireMat = getSharedMaterial('tire:ai', () =>
-    new THREE.MeshStandardMaterial({
-      color: 0x0b0e14,
-      roughness: 0.86,
-      metalness: 0.08,
-    })
+  const tireMat = getSharedMaterial(
+    'tire:ai',
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: 0x0b0e14,
+        roughness: 0.86,
+        metalness: 0.08,
+      })
   );
-  const rimMat = getSharedMaterial('rim:police', () =>
-    new THREE.MeshStandardMaterial({
-      color: 0x1c222e,
-      roughness: 0.32,
-      metalness: 0.82,
-      envMap,
-      envMapIntensity: 1.0,
-    })
+  const rimMat = getSharedMaterial(
+    'rim:police',
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: 0x1c222e,
+        roughness: 0.32,
+        metalness: 0.82,
+        envMap,
+        envMapIntensity: 1.0,
+      })
   );
 
   const hw = dims.width * 0.5;
@@ -2538,7 +3029,7 @@ function buildPoliceCar(kind = 'police', options = {}) {
     rearDeckHeight: isSUV ? 1.08 : isMuscle ? 0.88 : 0.82,
     tailBottom: isSUV ? 0.34 : 0.25,
     noseTaper: isSUV ? 0.88 : isMuscle ? 0.85 : 0.78,
-    tailTaper: isSUV ? 0.94 : 0.90,
+    tailTaper: isSUV ? 0.94 : 0.9,
     waistTuck: isSUV ? 0.98 : 0.94,
     pontoonDip: 0,
   };
@@ -2551,18 +3042,24 @@ function buildPoliceCar(kind = 'police', options = {}) {
   const cabinGeo = getCachedGeo(`police:${kind}:glass`, () => {
     const cSec = (z, ws, yb, yt) => ({
       z,
-      half: [[0, yb], [ws, yb], [ws * 0.92, (yb + yt) * 0.55], [ws * 0.8, yt - 0.015], [0, yt]],
+      half: [
+        [0, yb],
+        [ws, yb],
+        [ws * 0.92, (yb + yt) * 0.55],
+        [ws * 0.8, yt - 0.015],
+        [0, yt],
+      ],
     });
     const secs = isSUV
       ? [
-          cSec(-0.88, hw * 0.84, 1.00, 1.03),
+          cSec(-0.88, hw * 0.84, 1.0, 1.03),
           cSec(-0.22, hw * 0.74, 1.02, 1.66),
           cSec(1.75, hw * 0.74, 1.04, 1.66),
-          cSec(2.36, hw * 0.80, 1.06, 1.08),
+          cSec(2.36, hw * 0.8, 1.06, 1.08),
         ]
       : isMuscle
         ? [
-            cSec(-0.78, hw * 0.78, 0.78, 0.80),
+            cSec(-0.78, hw * 0.78, 0.78, 0.8),
             cSec(-0.18, hw * 0.62, 0.79, 1.24),
             cSec(0.76, hw * 0.61, 0.81, 1.23),
             cSec(1.86, hw * 0.74, 0.86, 0.88),
@@ -2571,7 +3068,7 @@ function buildPoliceCar(kind = 'police', options = {}) {
             cSec(-1.02, hw * 0.78, 0.72, 0.74),
             cSec(-0.34, hw * 0.63, 0.74, 1.24),
             cSec(0.72, hw * 0.62, 0.75, 1.23),
-            cSec(1.66, hw * 0.74, 0.80, 0.82),
+            cSec(1.66, hw * 0.74, 0.8, 0.82),
           ];
     return createLoftedHull(secs, { creaseAngle: 34 });
   });
@@ -2579,7 +3076,7 @@ function buildPoliceCar(kind = 'police', options = {}) {
   // White doors + white roof panel
   const whitePanelGeo = getCachedGeo(`police:${kind}:whitePanels`, () => {
     const parts = [];
-    const doorLen = (wzR - wzF) - wheelRadius * 2.05;
+    const doorLen = wzR - wzF - wheelRadius * 2.05;
     const doorZ = (wzF + wzR) * 0.5;
     const doorY = isSUV ? 0.72 : 0.54;
     const doorH = isSUV ? 0.54 : 0.42;
@@ -2590,7 +3087,7 @@ function buildPoliceCar(kind = 'police', options = {}) {
     } else if (isMuscle) {
       parts.push(makeTransformedBox(dims.width * 0.59, 0.05, 0.92, 0, 1.245, 0.28));
     } else {
-      parts.push(makeTransformedBox(dims.width * 0.60, 0.05, 1.04, 0, 1.245, 0.18));
+      parts.push(makeTransformedBox(dims.width * 0.6, 0.05, 1.04, 0, 1.245, 0.18));
     }
     const merged = mergeGeometries(parts);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
@@ -2614,13 +3111,26 @@ function buildPoliceCar(kind = 'police', options = {}) {
     if (isSUV) {
       // Heavy wraparound side ram wings + roof rack rails
       for (const sx of [-1, 1]) {
-        parts.push(makeTransformedBox(0.24, 0.12, 0.38, sx * (hw - 0.12), pushY - 0.05, pushZ + 0.15));
+        parts.push(
+          makeTransformedBox(0.24, 0.12, 0.38, sx * (hw - 0.12), pushY - 0.05, pushZ + 0.15)
+        );
         parts.push(makeTransformedBox(0.06, 0.06, 1.85, sx * (hw * 0.64), 1.71, 0.76));
       }
     }
     // Front grille + rear diffuser
-    parts.push(makeTransformedBox(dims.width * 0.58, isSUV ? 0.28 : 0.18, 0.10, 0, isSUV ? 0.66 : 0.42, zF + 0.06));
-    parts.push(makeTransformedBox(dims.width * 0.84, 0.14, 0.22, 0, isSUV ? 0.32 : 0.24, zR - 0.06));
+    parts.push(
+      makeTransformedBox(
+        dims.width * 0.58,
+        isSUV ? 0.28 : 0.18,
+        0.1,
+        0,
+        isSUV ? 0.66 : 0.42,
+        zF + 0.06
+      )
+    );
+    parts.push(
+      makeTransformedBox(dims.width * 0.84, 0.14, 0.22, 0, isSUV ? 0.32 : 0.24, zR - 0.06)
+    );
 
     // Wheel-well inner dark backing drums
     for (const sx of [-1, 1]) {
@@ -2637,7 +3147,7 @@ function buildPoliceCar(kind = 'police', options = {}) {
     if (isMuscle) {
       // Muscle blower scoop + rear ducktail
       parts.push(makeTransformedBox(0.42, 0.12, 0.56, 0, 0.84, -1.48));
-      parts.push(makeTransformedBox(dims.width * 0.86, 0.10, 0.14, 0, 0.93, zR - 0.08, 0.42, 0, 0));
+      parts.push(makeTransformedBox(dims.width * 0.86, 0.1, 0.14, 0, 0.93, zR - 0.08, 0.42, 0, 0));
     }
 
     const merged = mergeGeometries(parts);
@@ -2658,15 +3168,17 @@ function buildPoliceCar(kind = 'police', options = {}) {
   const label = isSUV ? 'ENFORCER' : isMuscle ? 'INTERCEPTOR' : 'POLICE';
   const doorTex = getPoliceDoorTexture('POLICE', label);
   if (doorTex) {
-    const doorDecalMat = getSharedMaterial(`police:decal:${label}`, () =>
-      new THREE.MeshStandardMaterial({
-        map: doorTex,
-        roughness: 0.35,
-        metalness: 0.1,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      })
+    const doorDecalMat = getSharedMaterial(
+      `police:decal:${label}`,
+      () =>
+        new THREE.MeshStandardMaterial({
+          map: doorTex,
+          roughness: 0.35,
+          metalness: 0.1,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
     );
     const decalGeo = getCachedGeo(`police:${kind}:doorDecal`, () => {
       const p = [];
@@ -2688,15 +3200,17 @@ function buildPoliceCar(kind = 'police', options = {}) {
 
   const hoodTex = getPoliceHoodTexture();
   if (hoodTex) {
-    const hoodMat = getSharedMaterial('police:hoodMat', () =>
-      new THREE.MeshStandardMaterial({
-        map: hoodTex,
-        transparent: true,
-        roughness: 0.35,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      })
+    const hoodMat = getSharedMaterial(
+      'police:hoodMat',
+      () =>
+        new THREE.MeshStandardMaterial({
+          map: hoodTex,
+          transparent: true,
+          roughness: 0.35,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
     );
     const hoodGeo = getCachedGeo(`police:${kind}:hoodDecal`, () => {
       const g = new THREE.PlaneGeometry(0.68, 0.32);
@@ -2723,24 +3237,26 @@ function buildPoliceCar(kind = 'police', options = {}) {
 
   const redPodGeo = getCachedGeo(`police:${kind}:redBar`, () => {
     const p = [
-      makeTransformedBox(0.48, 0.095, 0.20, -0.33, barY + 0.045, barZ),
+      makeTransformedBox(0.48, 0.095, 0.2, -0.33, barY + 0.045, barZ),
       makeTransformedBox(0.14, 0.05, 0.05, -0.26, isSUV ? 0.68 : 0.44, zF + 0.01),
     ];
     const m = mergeGeometries(p);
-    p[0].dispose(); p[1].dispose();
+    p[0].dispose();
+    p[1].dispose();
     return m;
   });
   const bluePodGeo = getCachedGeo(`police:${kind}:blueBar`, () => {
     const p = [
-      makeTransformedBox(0.48, 0.095, 0.20, 0.33, barY + 0.045, barZ),
+      makeTransformedBox(0.48, 0.095, 0.2, 0.33, barY + 0.045, barZ),
       makeTransformedBox(0.14, 0.05, 0.05, 0.26, isSUV ? 0.68 : 0.44, zF + 0.01),
     ];
     const m = mergeGeometries(p);
-    p[0].dispose(); p[1].dispose();
+    p[0].dispose();
+    p[1].dispose();
     return m;
   });
   const centerBridgeGeo = getCachedGeo(`police:${kind}:barCenter`, () =>
-    makeTransformedBox(0.16, 0.092, 0.20, 0, barY + 0.045, barZ)
+    makeTransformedBox(0.16, 0.092, 0.2, 0, barY + 0.045, barZ)
   );
 
   const redBar = new THREE.Mesh(redPodGeo, redMat);
@@ -2766,10 +3282,42 @@ function buildPoliceCar(kind = 'police', options = {}) {
   });
 
   // Wheels
-  const fl = buildWheel({ tireMat, rimMat, rimStyle: 'steel_police', radius: wheelRadius, width: wheelWidth, sideSign: -1, includeBrakes: false });
-  const fr = buildWheel({ tireMat, rimMat, rimStyle: 'steel_police', radius: wheelRadius, width: wheelWidth, sideSign: 1, includeBrakes: false });
-  const rl = buildWheel({ tireMat, rimMat, rimStyle: 'steel_police', radius: wheelRadius, width: wheelWidth, sideSign: -1, includeBrakes: false });
-  const rr = buildWheel({ tireMat, rimMat, rimStyle: 'steel_police', radius: wheelRadius, width: wheelWidth, sideSign: 1, includeBrakes: false });
+  const fl = buildWheel({
+    tireMat,
+    rimMat,
+    rimStyle: 'steel_police',
+    radius: wheelRadius,
+    width: wheelWidth,
+    sideSign: -1,
+    includeBrakes: false,
+  });
+  const fr = buildWheel({
+    tireMat,
+    rimMat,
+    rimStyle: 'steel_police',
+    radius: wheelRadius,
+    width: wheelWidth,
+    sideSign: 1,
+    includeBrakes: false,
+  });
+  const rl = buildWheel({
+    tireMat,
+    rimMat,
+    rimStyle: 'steel_police',
+    radius: wheelRadius,
+    width: wheelWidth,
+    sideSign: -1,
+    includeBrakes: false,
+  });
+  const rr = buildWheel({
+    tireMat,
+    rimMat,
+    rimStyle: 'steel_police',
+    radius: wheelRadius,
+    width: wheelWidth,
+    sideSign: 1,
+    includeBrakes: false,
+  });
   fl.position.set(-wheelX, wheelRadius, wzF);
   fr.position.set(wheelX, wheelRadius, wzF);
   rl.position.set(-wheelX, wheelRadius, wzR);
@@ -2813,9 +3361,9 @@ function buildPoliceCar(kind = 'police', options = {}) {
     },
     setSirenPhase(t) {
       // Crisp double-pulse NCPD lightbar strobing
-      const cycle = ((t * 2.3) % 1 + 1) % 1;
+      const cycle = (((t * 2.3) % 1) + 1) % 1;
       const redHot = cycle < 0.14 || (cycle > 0.21 && cycle < 0.36);
-      const blueHot = (cycle > 0.50 && cycle < 0.64) || (cycle > 0.71 && cycle < 0.86);
+      const blueHot = (cycle > 0.5 && cycle < 0.64) || (cycle > 0.71 && cycle < 0.86);
       redMat.emissiveIntensity = redHot ? 6.2 : 0.25;
       blueMat.emissiveIntensity = blueHot ? 6.2 : 0.25;
     },
@@ -2831,8 +3379,8 @@ function buildPoliceCar(kind = 'police', options = {}) {
 // ---------------------------------------------------------------------------
 
 const TRAFFIC_PALETTE = [
-  0x22304a, 0x3a243b, 0x183c42, 0x473432, 0x263959,
-  0x4f5563, 0x8d2b2b, 0x1d5e57, 0xd1d7e2, 0x62448c,
+  0x22304a, 0x3a243b, 0x183c42, 0x473432, 0x263959, 0x4f5563, 0x8d2b2b, 0x1d5e57, 0xd1d7e2,
+  0x62448c,
 ];
 const TRAFFIC_ACCENTS = [0x00d4e6, 0x9b4dff, 0xff8c2a, 0x3ad68a, 0xff4c98];
 
@@ -2841,34 +3389,52 @@ function getTrafficSpec(variant) {
     case 1: // Coupe
       return {
         name: 'coupe',
-        width: 1.90,
-        height: 1.20,
-        length: 4.30,
+        width: 1.9,
+        height: 1.2,
+        length: 4.3,
         radius: 1.56,
         wheelRadius: 0.33,
-        wzF: -1.30,
+        wzF: -1.3,
         wzR: 1.28,
         noseH: 0.48,
         hoodH: 0.68,
         shoulderH: 0.74,
         rearH: 0.78,
-        cabin: { zWF: -0.94, zRF: -0.30, zRR: 0.54, zRB: 1.48, yB: 0.68, yR: 1.16, wB: 0.74, wR: 0.56 },
+        cabin: {
+          zWF: -0.94,
+          zRF: -0.3,
+          zRR: 0.54,
+          zRB: 1.48,
+          yB: 0.68,
+          yR: 1.16,
+          wB: 0.74,
+          wR: 0.56,
+        },
       };
     case 2: // Urban Van / MPV
       return {
         name: 'van',
         width: 1.96,
         height: 1.66,
-        length: 4.60,
+        length: 4.6,
         radius: 1.68,
         wheelRadius: 0.35,
-        wzF: -1.40,
+        wzF: -1.4,
         wzR: 1.38,
         noseH: 0.62,
-        hoodH: 0.90,
+        hoodH: 0.9,
         shoulderH: 0.94,
         rearH: 0.94,
-        cabin: { zWF: -1.48, zRF: -0.82, zRR: 1.56, zRB: 2.12, yB: 0.88, yR: 1.62, wB: 0.82, wR: 0.72 },
+        cabin: {
+          zWF: -1.48,
+          zRF: -0.82,
+          zRR: 1.56,
+          zRB: 2.12,
+          yB: 0.88,
+          yR: 1.62,
+          wB: 0.82,
+          wR: 0.72,
+        },
       };
     case 3: // Compact Hatchback
       return {
@@ -2880,27 +3446,45 @@ function getTrafficSpec(variant) {
         wheelRadius: 0.32,
         wzF: -1.16,
         wzR: 1.16,
-        noseH: 0.50,
-        hoodH: 0.70,
+        noseH: 0.5,
+        hoodH: 0.7,
         shoulderH: 0.74,
         rearH: 0.76,
-        cabin: { zWF: -0.80, zRF: -0.22, zRR: 1.22, zRB: 1.78, yB: 0.72, yR: 1.30, wB: 0.76, wR: 0.64 },
+        cabin: {
+          zWF: -0.8,
+          zRF: -0.22,
+          zRR: 1.22,
+          zRB: 1.78,
+          yB: 0.72,
+          yR: 1.3,
+          wB: 0.76,
+          wR: 0.64,
+        },
       };
     case 4: // Pickup Truck
       return {
         name: 'pickup',
         width: 2.02,
         height: 1.62,
-        length: 4.90,
+        length: 4.9,
         radius: 1.76,
-        wheelRadius: 0.40,
+        wheelRadius: 0.4,
         wzF: -1.48,
         wzR: 1.46,
         noseH: 0.74,
         hoodH: 0.96,
         shoulderH: 0.98,
         rearH: 0.98,
-        cabin: { zWF: -1.04, zRF: -0.44, zRR: 0.46, zRB: 0.72, yB: 0.94, yR: 1.58, wB: 0.80, wR: 0.70 },
+        cabin: {
+          zWF: -1.04,
+          zRF: -0.44,
+          zRR: 0.46,
+          zRB: 0.72,
+          yB: 0.94,
+          yR: 1.58,
+          wB: 0.8,
+          wR: 0.7,
+        },
         hasBed: true,
       };
     case 5: // Metro Taxi
@@ -2917,7 +3501,16 @@ function getTrafficSpec(variant) {
         hoodH: 0.72,
         shoulderH: 0.76,
         rearH: 0.78,
-        cabin: { zWF: -0.96, zRF: -0.34, zRR: 0.74, zRB: 1.52, yB: 0.73, yR: 1.25, wB: 0.75, wR: 0.62 },
+        cabin: {
+          zWF: -0.96,
+          zRF: -0.34,
+          zRR: 0.74,
+          zRB: 1.52,
+          yB: 0.73,
+          yR: 1.25,
+          wB: 0.75,
+          wR: 0.62,
+        },
         isTaxi: true,
       };
     case 6: // Box Delivery Truck
@@ -2925,7 +3518,7 @@ function getTrafficSpec(variant) {
         name: 'box_truck',
         width: 2.12,
         height: 2.35,
-        length: 5.40,
+        length: 5.4,
         radius: 1.96,
         wheelRadius: 0.42,
         wzF: -1.68,
@@ -2934,7 +3527,16 @@ function getTrafficSpec(variant) {
         hoodH: 1.18,
         shoulderH: 1.18,
         rearH: 0.96,
-        cabin: { zWF: -2.42, zRF: -2.02, zRR: -1.06, zRB: -0.96, yB: 1.10, yR: 1.92, wB: 0.90, wR: 0.82 },
+        cabin: {
+          zWF: -2.42,
+          zRF: -2.02,
+          zRR: -1.06,
+          zRB: -0.96,
+          yB: 1.1,
+          yR: 1.92,
+          wB: 0.9,
+          wR: 0.82,
+        },
         isBoxTruck: true,
       };
     case 0: // Sedan
@@ -2942,7 +3544,7 @@ function getTrafficSpec(variant) {
       return {
         name: 'sedan',
         width: 1.88,
-        height: 1.30,
+        height: 1.3,
         length: 4.42,
         radius: 1.58,
         wheelRadius: 0.33,
@@ -2952,25 +3554,37 @@ function getTrafficSpec(variant) {
         hoodH: 0.72,
         shoulderH: 0.76,
         rearH: 0.79,
-        cabin: { zWF: -0.96, zRF: -0.34, zRR: 0.74, zRB: 1.52, yB: 0.73, yR: 1.24, wB: 0.75, wR: 0.62 },
+        cabin: {
+          zWF: -0.96,
+          zRF: -0.34,
+          zRR: 0.74,
+          zRB: 1.52,
+          yB: 0.73,
+          yR: 1.24,
+          wB: 0.75,
+          wR: 0.62,
+        },
       };
   }
 }
 
 function buildTrafficCar(options = {}) {
   const rawVariant = options.variant ?? Math.floor(Math.random() * TRAFFIC_VARIANT_COUNT);
-  const variant = ((Math.floor(rawVariant) % TRAFFIC_VARIANT_COUNT) + TRAFFIC_VARIANT_COUNT) % TRAFFIC_VARIANT_COUNT;
+  const variant =
+    ((Math.floor(rawVariant) % TRAFFIC_VARIANT_COUNT) + TRAFFIC_VARIANT_COUNT) %
+    TRAFFIC_VARIANT_COUNT;
   const spec = getTrafficSpec(variant);
   const dims = { width: spec.width, height: spec.height, length: spec.length, radius: spec.radius };
 
-  const bodyColor = options.bodyColor ?? (
-    spec.isTaxi
+  const bodyColor =
+    options.bodyColor ??
+    (spec.isTaxi
       ? 0xeab308
       : spec.isBoxTruck
         ? [0xd8e0ec, 0x2a3954, 0x3b485e][Math.floor(Math.random() * 3)]
-        : TRAFFIC_PALETTE[Math.floor(Math.random() * TRAFFIC_PALETTE.length)]
-  );
-  const accentColor = options.accentColor ?? TRAFFIC_ACCENTS[Math.floor(Math.random() * TRAFFIC_ACCENTS.length)];
+        : TRAFFIC_PALETTE[Math.floor(Math.random() * TRAFFIC_PALETTE.length)]);
+  const accentColor =
+    options.accentColor ?? TRAFFIC_ACCENTS[Math.floor(Math.random() * TRAFFIC_ACCENTS.length)];
 
   const root = new THREE.Group();
   root.name = `car_traffic_${spec.name}`;
@@ -2979,50 +3593,67 @@ function buildTrafficCar(options = {}) {
   root.add(bodyGroup);
 
   const envMap = getSharedEnvMap();
-  const bodyMat = getSharedMaterial(`traffic:body:${bodyColor.toString(16)}`, () =>
-    new THREE.MeshPhysicalMaterial({
-      color: bodyColor,
-      roughness: 0.32,
-      metalness: 0.52,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.12,
-      envMap,
-      envMapIntensity: 0.85,
-    })
+  const bodyMat = getSharedMaterial(
+    `traffic:body:${bodyColor.toString(16)}`,
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: bodyColor,
+        roughness: 0.32,
+        metalness: 0.52,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.12,
+        envMap,
+        envMapIntensity: 0.85,
+      })
   );
-  const glassMat = getSharedMaterial('ai:glass', () =>
-    new THREE.MeshPhysicalMaterial({
-      color: 0x050a14,
-      roughness: 0.06,
-      metalness: 0.18,
-      clearcoat: 0.95,
-      envMap,
-      envMapIntensity: 1.2,
-    })
+  const glassMat = getSharedMaterial(
+    'ai:glass',
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: 0x050a14,
+        roughness: 0.06,
+        metalness: 0.18,
+        clearcoat: 0.95,
+        envMap,
+        envMapIntensity: 1.2,
+      })
   );
-  const trimMat = getSharedMaterial('ai:darkTrim', () =>
-    new THREE.MeshStandardMaterial({
-      color: 0x0a0e16,
-      roughness: 0.65,
-      metalness: 0.45,
-      envMap,
-      envMapIntensity: 0.4,
-    })
+  const trimMat = getSharedMaterial(
+    'ai:darkTrim',
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: 0x0a0e16,
+        roughness: 0.65,
+        metalness: 0.45,
+        envMap,
+        envMapIntensity: 0.4,
+      })
   );
-  const cargoMat = getSharedMaterial('traffic:cargoWhite', () =>
-    new THREE.MeshStandardMaterial({
-      color: 0xdce4f0,
-      roughness: 0.46,
-      metalness: 0.22,
-      envMap,
-      envMapIntensity: 0.6,
-    })
+  const cargoMat = getSharedMaterial(
+    'traffic:cargoWhite',
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: 0xdce4f0,
+        roughness: 0.46,
+        metalness: 0.22,
+        envMap,
+        envMapIntensity: 0.6,
+      })
   );
-  const tireMat = getSharedMaterial('tire:ai', () =>
-    new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: 0.86, metalness: 0.08 })
+  const tireMat = getSharedMaterial(
+    'tire:ai',
+    () => new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: 0.86, metalness: 0.08 })
   );
-  const rimMat = getSharedMaterial('rim:traffic', () =>
-    new THREE.MeshStandardMaterial({ color: 0x62708a, roughness: 0.28, metalness: 0.84, envMap, envMapIntensity: 1.0 })
+  const rimMat = getSharedMaterial(
+    'rim:traffic',
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: 0x62708a,
+        roughness: 0.28,
+        metalness: 0.84,
+        envMap,
+        envMapIntensity: 1.0,
+      })
   );
 
   const hw = dims.width * 0.5;
@@ -3044,8 +3675,8 @@ function buildTrafficCar(options = {}) {
       shoulderHeight: spec.shoulderH,
       rearDeckHeight: spec.rearH,
       tailBottom: spec.wheelRadius * 0.72,
-      noseTaper: spec.isBoxTruck ? 0.92 : spec.name === 'van' ? 0.86 : 0.80,
-      tailTaper: spec.isBoxTruck ? 0.96 : 0.90,
+      noseTaper: spec.isBoxTruck ? 0.92 : spec.name === 'van' ? 0.86 : 0.8,
+      tailTaper: spec.isBoxTruck ? 0.96 : 0.9,
       waistTuck: spec.isBoxTruck || spec.name === 'van' ? 0.98 : 0.94,
       pontoonDip: 0,
     });
@@ -3053,14 +3684,7 @@ function buildTrafficCar(options = {}) {
     // Painted roof cap
     const c = spec.cabin;
     parts.push(
-      makeTransformedBox(
-        c.wR * 1.9,
-        0.055,
-        c.zRR - c.zRF,
-        0,
-        c.yR + 0.01,
-        (c.zRF + c.zRR) * 0.5
-      )
+      makeTransformedBox(c.wR * 1.9, 0.055, c.zRR - c.zRF, 0, c.yR + 0.01, (c.zRF + c.zRR) * 0.5)
     );
     const merged = mergeGeometries(parts);
     for (let i = 0; i < parts.length; i++) parts[i].dispose();
@@ -3071,7 +3695,13 @@ function buildTrafficCar(options = {}) {
     const c = spec.cabin;
     const cSec = (z, ws, yb, yt) => ({
       z,
-      half: [[0, yb], [ws, yb], [ws * 0.92, (yb + yt) * 0.55], [ws * 0.8, yt - 0.015], [0, yt]],
+      half: [
+        [0, yb],
+        [ws, yb],
+        [ws * 0.92, (yb + yt) * 0.55],
+        [ws * 0.8, yt - 0.015],
+        [0, yt],
+      ],
     });
     return createLoftedHull(
       [
@@ -3087,11 +3717,18 @@ function buildTrafficCar(options = {}) {
   const trimGeo = getCachedGeo(`traffic:${spec.name}:trim`, () => {
     const parts = [];
     // Grille + bumpers + wheel-well liners
-    parts.push(makeTransformedBox(dims.width * 0.56, 0.16, 0.10, 0, spec.noseH * 0.72, zF + 0.05));
-    parts.push(makeTransformedBox(dims.width * 0.82, 0.12, 0.14, 0, spec.wheelRadius * 0.85, zR - 0.04));
+    parts.push(makeTransformedBox(dims.width * 0.56, 0.16, 0.1, 0, spec.noseH * 0.72, zF + 0.05));
+    parts.push(
+      makeTransformedBox(dims.width * 0.82, 0.12, 0.14, 0, spec.wheelRadius * 0.85, zR - 0.04)
+    );
     for (const sx of [-1, 1]) {
       for (const wz of [spec.wzF, spec.wzR]) {
-        const liner = new THREE.CylinderGeometry(spec.wheelRadius + 0.035, spec.wheelRadius + 0.035, 0.06, 10);
+        const liner = new THREE.CylinderGeometry(
+          spec.wheelRadius + 0.035,
+          spec.wheelRadius + 0.035,
+          0.06,
+          10
+        );
         liner.rotateZ(Math.PI / 2);
         liner.translate(sx * (wheelX - 0.15), spec.wheelRadius, wz);
         parts.push(liner);
@@ -3099,7 +3736,7 @@ function buildTrafficCar(options = {}) {
     }
     if (spec.hasBed) {
       // Pickup dark open cargo bed liner + side rails
-      parts.push(makeTransformedBox(dims.width * 0.80, 0.06, 1.54, 0, spec.rearH + 0.01, 1.56));
+      parts.push(makeTransformedBox(dims.width * 0.8, 0.06, 1.54, 0, spec.rearH + 0.01, 1.56));
       for (const sx of [-1, 1]) {
         parts.push(makeTransformedBox(0.08, 0.14, 1.52, sx * (hw * 0.88), spec.rearH + 0.07, 1.56));
       }
@@ -3123,7 +3760,8 @@ function buildTrafficCar(options = {}) {
         makeTransformedBox(dims.width * 0.78, 0.34, 0.56, 0, 2.06, -1.32, -0.35, 0, 0),
       ];
       const m = mergeGeometries(p);
-      p[0].dispose(); p[1].dispose();
+      p[0].dispose();
+      p[1].dispose();
       return m;
     });
     const cargoMesh = new THREE.Mesh(cargoGeo, cargoMat);
@@ -3136,14 +3774,16 @@ function buildTrafficCar(options = {}) {
   if (spec.isTaxi) {
     const checkerTex = getTaxiCheckerTexture();
     if (checkerTex) {
-      const checkerMat = getSharedMaterial('traffic:taxiCheckerMat', () =>
-        new THREE.MeshStandardMaterial({
-          map: checkerTex,
-          roughness: 0.4,
-          polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2,
-        })
+      const checkerMat = getSharedMaterial(
+        'traffic:taxiCheckerMat',
+        () =>
+          new THREE.MeshStandardMaterial({
+            map: checkerTex,
+            roughness: 0.4,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            polygonOffsetUnits: -2,
+          })
       );
       const stripeGeo = getCachedGeo('traffic:taxi:checker', () => {
         const p = [];
@@ -3154,28 +3794,34 @@ function buildTrafficCar(options = {}) {
           p.push(g);
         }
         const m = mergeGeometries(p);
-        p[0].dispose(); p[1].dispose();
+        p[0].dispose();
+        p[1].dispose();
         return m;
       });
       bodyGroup.add(new THREE.Mesh(stripeGeo, checkerMat));
     }
 
     const signTex = getTaxiSignTexture();
-    const signMat = getSharedMaterial('traffic:taxiSignMat', () =>
-      new THREE.MeshStandardMaterial({
-        map: signTex,
-        color: 0xffd24a,
-        emissive: 0xffb800,
-        emissiveIntensity: 1.4,
-        roughness: 0.2,
-      })
+    const signMat = getSharedMaterial(
+      'traffic:taxiSignMat',
+      () =>
+        new THREE.MeshStandardMaterial({
+          map: signTex,
+          color: 0xffd24a,
+          emissive: 0xffb800,
+          emissiveIntensity: 1.4,
+          roughness: 0.2,
+        })
     );
-    const signGeo = getCachedGeo('traffic:taxi:sign', () => makeTransformedBox(0.54, 0.16, 0.22, 0, 1.35, 0.16));
+    const signGeo = getCachedGeo('traffic:taxi:sign', () =>
+      makeTransformedBox(0.54, 0.16, 0.22, 0, 1.35, 0.16)
+    );
     bodyGroup.add(new THREE.Mesh(signGeo, signMat));
   } else {
     // Subtle neon accent trim strip
-    const accentMat = getSharedMaterial(`traffic:accent:${accentColor.toString(16)}`, () =>
-      new THREE.MeshBasicMaterial({ color: accentColor })
+    const accentMat = getSharedMaterial(
+      `traffic:accent:${accentColor.toString(16)}`,
+      () => new THREE.MeshBasicMaterial({ color: accentColor })
     );
     const accentGeo = getCachedGeo(`traffic:${spec.name}:accent`, () =>
       makeTransformedBox(dims.width * 0.96, 0.026, (spec.wzR - spec.wzF) * 0.72, 0, 0.36, 0)
@@ -3201,10 +3847,42 @@ function buildTrafficCar(options = {}) {
   });
 
   // 4 Wheels resting cleanly on y = 0
-  const fl = buildWheel({ tireMat, rimMat, rimStyle: 'traffic5', radius: spec.wheelRadius, width: 0.26, sideSign: -1, includeBrakes: false });
-  const fr = buildWheel({ tireMat, rimMat, rimStyle: 'traffic5', radius: spec.wheelRadius, width: 0.26, sideSign: 1, includeBrakes: false });
-  const rl = buildWheel({ tireMat, rimMat, rimStyle: 'traffic5', radius: spec.wheelRadius, width: 0.26, sideSign: -1, includeBrakes: false });
-  const rr = buildWheel({ tireMat, rimMat, rimStyle: 'traffic5', radius: spec.wheelRadius, width: 0.26, sideSign: 1, includeBrakes: false });
+  const fl = buildWheel({
+    tireMat,
+    rimMat,
+    rimStyle: 'traffic5',
+    radius: spec.wheelRadius,
+    width: 0.26,
+    sideSign: -1,
+    includeBrakes: false,
+  });
+  const fr = buildWheel({
+    tireMat,
+    rimMat,
+    rimStyle: 'traffic5',
+    radius: spec.wheelRadius,
+    width: 0.26,
+    sideSign: 1,
+    includeBrakes: false,
+  });
+  const rl = buildWheel({
+    tireMat,
+    rimMat,
+    rimStyle: 'traffic5',
+    radius: spec.wheelRadius,
+    width: 0.26,
+    sideSign: -1,
+    includeBrakes: false,
+  });
+  const rr = buildWheel({
+    tireMat,
+    rimMat,
+    rimStyle: 'traffic5',
+    radius: spec.wheelRadius,
+    width: 0.26,
+    sideSign: 1,
+    includeBrakes: false,
+  });
   fl.position.set(-wheelX, spec.wheelRadius, spec.wzF);
   fr.position.set(wheelX, spec.wheelRadius, spec.wzF);
   rl.position.set(-wheelX, spec.wheelRadius, spec.wzR);

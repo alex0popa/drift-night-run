@@ -291,9 +291,8 @@ export class RoadGraph {
     }
 
     // Random non-U-turn choice
-    const nonBackCount = prevIdx >= 0 && neighbors.includes(prevIdx)
-      ? neighbors.length - 1
-      : neighbors.length;
+    const nonBackCount =
+      prevIdx >= 0 && neighbors.includes(prevIdx) ? neighbors.length - 1 : neighbors.length;
     if (nonBackCount <= 0) return neighbors[0];
 
     let pick = Math.floor(Math.random() * nonBackCount);
@@ -334,12 +333,18 @@ export class RoadGraph {
       // Rare U-turn fallback
       out.p1x = curr.x + inEdge.ux * 2.0;
       out.p1z = curr.z + inEdge.uz * 2.0;
-      out.arcLen = Math.max(4.0, Math.hypot(out.p1x - out.p0x, out.p1z - out.p0z) + Math.hypot(out.p2x - out.p1x, out.p2z - out.p1z));
+      out.arcLen = Math.max(
+        4.0,
+        Math.hypot(out.p1x - out.p0x, out.p1z - out.p0z) +
+          Math.hypot(out.p2x - out.p1x, out.p2z - out.p1z)
+      );
     } else {
       // 90-degree turn: exact tangent intersection of incoming & outgoing lanes
       out.p1x = curr.x + (inEdge.rx + outEdge.rx) * laneOffset;
       out.p1z = curr.z + (inEdge.rz + outEdge.rz) * laneOffset;
-      const chord = Math.hypot(out.p1x - out.p0x, out.p1z - out.p0z) + Math.hypot(out.p2x - out.p1x, out.p2z - out.p1z);
+      const chord =
+        Math.hypot(out.p1x - out.p0x, out.p1z - out.p0z) +
+        Math.hypot(out.p2x - out.p1x, out.p2z - out.p1z);
       out.arcLen = Math.max(4.0, chord * 0.85);
     }
 
@@ -408,7 +413,11 @@ export class RoadGraph {
       const relZ = z - laneStartZ;
 
       const sRaw = relX * e.ux + relZ * e.uz;
-      const sClamped = clamp(sRaw, INTERSECTION_HALF_SPAN * 0.5, e.len - INTERSECTION_HALF_SPAN * 0.5);
+      const sClamped = clamp(
+        sRaw,
+        INTERSECTION_HALF_SPAN * 0.5,
+        e.len - INTERSECTION_HALF_SPAN * 0.5
+      );
       const projX = laneStartX + e.ux * sClamped;
       const projZ = laneStartZ + e.uz * sClamped;
 

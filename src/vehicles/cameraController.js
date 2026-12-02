@@ -145,11 +145,7 @@ export class CameraController {
       const sinA = Math.sin(angle);
       const cosA = Math.cos(angle);
 
-      this._desiredPos.set(
-        px + sinA * dist,
-        py + height,
-        pz + cosA * dist
-      );
+      this._desiredPos.set(px + sinA * dist, py + height, pz + cosA * dist);
 
       // Camera horizontal right vector: (cosA, 0, -sinA)
       // Garage drawer sits on the right -> shift look target right so car frames cleanly on the left.
@@ -182,11 +178,7 @@ export class CameraController {
 
     if (this.mode === 'hood') {
       // Crisp hood/cockpit camera with forward velocity lead & nitro FOV rush
-      this._desiredPos.set(
-        px + fx * 0.42,
-        py + 1.18,
-        pz + fz * 0.42
-      );
+      this._desiredPos.set(px + fx * 0.42, py + 1.18, pz + fz * 0.42);
       this._desiredLookAt.set(
         px + fx * 18 + vx * 0.14 + rx * clamp(this._headingRate * 0.9, -1.4, 1.4),
         py + 0.92,
@@ -205,11 +197,7 @@ export class CameraController {
         py + 1.62,
         pz - fz * dist + rz * this._smoothedSwing
       );
-      this._desiredLookAt.set(
-        px + fx * 6.8 + vx * 0.11,
-        py + 0.82,
-        pz + fz * 6.8 + vz * 0.11
-      );
+      this._desiredLookAt.set(px + fx * 6.8 + vx * 0.11, py + 0.82, pz + fz * 6.8 + vz * 0.11);
       return 63 + speedRatio * 12.5 + this._nitroKick * 8.5;
     }
 
@@ -270,12 +258,30 @@ export class CameraController {
     const lookLambda = isHood ? 32 : inShowroom ? 5.6 : 13.0;
 
     this._currentPos.x = damp(this._currentPos.x, this._desiredPos.x, posLambda, clampedDt);
-    this._currentPos.y = Math.max(0.62, damp(this._currentPos.y, this._desiredPos.y, posYLambda, clampedDt));
+    this._currentPos.y = Math.max(
+      0.62,
+      damp(this._currentPos.y, this._desiredPos.y, posYLambda, clampedDt)
+    );
     this._currentPos.z = damp(this._currentPos.z, this._desiredPos.z, posLambda, clampedDt);
 
-    this._currentLookAt.x = damp(this._currentLookAt.x, this._desiredLookAt.x, lookLambda, clampedDt);
-    this._currentLookAt.y = damp(this._currentLookAt.y, this._desiredLookAt.y, lookLambda, clampedDt);
-    this._currentLookAt.z = damp(this._currentLookAt.z, this._desiredLookAt.z, lookLambda, clampedDt);
+    this._currentLookAt.x = damp(
+      this._currentLookAt.x,
+      this._desiredLookAt.x,
+      lookLambda,
+      clampedDt
+    );
+    this._currentLookAt.y = damp(
+      this._currentLookAt.y,
+      this._desiredLookAt.y,
+      lookLambda,
+      clampedDt
+    );
+    this._currentLookAt.z = damp(
+      this._currentLookAt.z,
+      this._desiredLookAt.z,
+      lookLambda,
+      clampedDt
+    );
 
     // Dynamic FOV smoothing (faster opening on nitro kick, smooth recovery)
     const fovLambda = this._nitroKick > 0.1 ? 7.5 : 5.2;

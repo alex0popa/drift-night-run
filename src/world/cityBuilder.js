@@ -319,7 +319,7 @@ function createFacadeTextureSet(variantIndex) {
       wall: '#161229',
       mullion: '#090714',
       litColors: ['#ff2a85', '#ff77b7', '#00f0ff', '#ffe2f0'],
-      litProb: 0.40,
+      litProb: 0.4,
       cols: 10,
       rows: 18,
       ribbon: false,
@@ -584,10 +584,7 @@ export function buildCity(scene) {
     roughness: 0.82,
     metalness: 0.05,
   });
-  const baseGround = new THREE.Mesh(
-    new THREE.PlaneGeometry(groundSize, groundSize),
-    baseGroundMat
-  );
+  const baseGround = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), baseGroundMat);
   baseGround.rotation.x = -Math.PI * 0.5;
   baseGround.position.y = -0.01;
   baseGround.receiveShadow = true;
@@ -765,9 +762,17 @@ export function buildCity(scene) {
         // South edge (+Z)
         streetLampTransforms.push({ x: centerX + off, z: centerZ + lampInset, rotY: 0 });
         // West edge (-X)
-        streetLampTransforms.push({ x: centerX - lampInset, z: centerZ + off, rotY: -Math.PI * 0.5 });
+        streetLampTransforms.push({
+          x: centerX - lampInset,
+          z: centerZ + off,
+          rotY: -Math.PI * 0.5,
+        });
         // East edge (+X)
-        streetLampTransforms.push({ x: centerX + lampInset, z: centerZ + off, rotY: Math.PI * 0.5 });
+        streetLampTransforms.push({
+          x: centerX + lampInset,
+          z: centerZ + off,
+          rotY: Math.PI * 0.5,
+        });
       }
 
       const isPlaza = plazaSet.has(`${bx}_${bz}`);
@@ -775,8 +780,14 @@ export function buildCity(scene) {
         // Neon cyber-park plaza: glowing central holo-monolith + stylized trees + corner low pavilions
         plazaMonoliths.push({ x: centerX, z: centerZ, colorIdx: (bx + bz) % 4 });
         const treeRing = [
-          [-12, -12], [12, -12], [-12, 12], [12, 12],
-          [0, -14], [0, 14], [-14, 0], [14, 0],
+          [-12, -12],
+          [12, -12],
+          [-12, 12],
+          [12, 12],
+          [0, -14],
+          [0, 14],
+          [-14, 0],
+          [14, 0],
         ];
         for (const [tx, tz] of treeRing) {
           plazaTrees.push({
@@ -907,8 +918,8 @@ export function buildCity(scene) {
         if (h > 18 && rng() < 0.38) {
           const signY = SIDEWALK_HEIGHT + 7.5 + rng() * Math.min(14, h - 12);
           // Pick a face that faces outward from block center
-          const faceX = lot.ox !== 0 ? Math.sign(lot.ox) : (rng() < 0.5 ? 1 : -1);
-          const faceZ = lot.oz !== 0 ? Math.sign(lot.oz) : (rng() < 0.5 ? 1 : -1);
+          const faceX = lot.ox !== 0 ? Math.sign(lot.ox) : rng() < 0.5 ? 1 : -1;
+          const faceZ = lot.oz !== 0 ? Math.sign(lot.oz) : rng() < 0.5 ? 1 : -1;
           if (rng() < 0.5) {
             signPlacements.push({
               x: bxPos + faceX * (w * 0.5 + 0.35),
@@ -1210,16 +1221,58 @@ export function buildCity(scene) {
   for (const a of archSpecs) {
     if (a.alongZ) {
       // Road runs along Z -> arch spans across X
-      archFrameBoxes.push({ x: a.x - archSpan * 0.5, y: archHeight * 0.5, z: a.z, w: 0.9, h: archHeight, d: 0.9 });
-      archFrameBoxes.push({ x: a.x + archSpan * 0.5, y: archHeight * 0.5, z: a.z, w: 0.9, h: archHeight, d: 0.9 });
+      archFrameBoxes.push({
+        x: a.x - archSpan * 0.5,
+        y: archHeight * 0.5,
+        z: a.z,
+        w: 0.9,
+        h: archHeight,
+        d: 0.9,
+      });
+      archFrameBoxes.push({
+        x: a.x + archSpan * 0.5,
+        y: archHeight * 0.5,
+        z: a.z,
+        w: 0.9,
+        h: archHeight,
+        d: 0.9,
+      });
       archFrameBoxes.push({ x: a.x, y: archHeight, z: a.z, w: archSpan + 0.9, h: 0.9, d: 0.9 });
-      archNeonBoxes.push({ x: a.x, y: archHeight - 0.55, z: a.z, w: archSpan - 0.8, h: 0.32, d: 0.45 });
+      archNeonBoxes.push({
+        x: a.x,
+        y: archHeight - 0.55,
+        z: a.z,
+        w: archSpan - 0.8,
+        h: 0.32,
+        d: 0.45,
+      });
     } else {
       // Road runs along X -> arch spans across Z
-      archFrameBoxes.push({ x: a.x, y: archHeight * 0.5, z: a.z - archSpan * 0.5, w: 0.9, h: archHeight, d: 0.9 });
-      archFrameBoxes.push({ x: a.x, y: archHeight * 0.5, z: a.z + archSpan * 0.5, w: 0.9, h: archHeight, d: 0.9 });
+      archFrameBoxes.push({
+        x: a.x,
+        y: archHeight * 0.5,
+        z: a.z - archSpan * 0.5,
+        w: 0.9,
+        h: archHeight,
+        d: 0.9,
+      });
+      archFrameBoxes.push({
+        x: a.x,
+        y: archHeight * 0.5,
+        z: a.z + archSpan * 0.5,
+        w: 0.9,
+        h: archHeight,
+        d: 0.9,
+      });
       archFrameBoxes.push({ x: a.x, y: archHeight, z: a.z, w: 0.9, h: 0.9, d: archSpan + 0.9 });
-      archNeonBoxes.push({ x: a.x, y: archHeight - 0.55, z: a.z, w: 0.45, h: 0.32, d: archSpan - 0.8 });
+      archNeonBoxes.push({
+        x: a.x,
+        y: archHeight - 0.55,
+        z: a.z,
+        w: 0.45,
+        h: 0.32,
+        d: archSpan - 0.8,
+      });
     }
   }
 
@@ -1251,10 +1304,34 @@ export function buildCity(scene) {
 
   // Add 4 outer wall colliders
   colliders.push(
-    { minX: -WORLD_HALF_SIZE - wallThick, maxX: -WORLD_HALF_SIZE, minZ: -WORLD_HALF_SIZE, maxZ: WORLD_HALF_SIZE, type: 'wall' },
-    { minX: WORLD_HALF_SIZE, maxX: WORLD_HALF_SIZE + wallThick, minZ: -WORLD_HALF_SIZE, maxZ: WORLD_HALF_SIZE, type: 'wall' },
-    { minX: -WORLD_HALF_SIZE, maxX: WORLD_HALF_SIZE, minZ: -WORLD_HALF_SIZE - wallThick, maxZ: -WORLD_HALF_SIZE, type: 'wall' },
-    { minX: -WORLD_HALF_SIZE, maxX: WORLD_HALF_SIZE, minZ: WORLD_HALF_SIZE, maxZ: WORLD_HALF_SIZE + wallThick, type: 'wall' }
+    {
+      minX: -WORLD_HALF_SIZE - wallThick,
+      maxX: -WORLD_HALF_SIZE,
+      minZ: -WORLD_HALF_SIZE,
+      maxZ: WORLD_HALF_SIZE,
+      type: 'wall',
+    },
+    {
+      minX: WORLD_HALF_SIZE,
+      maxX: WORLD_HALF_SIZE + wallThick,
+      minZ: -WORLD_HALF_SIZE,
+      maxZ: WORLD_HALF_SIZE,
+      type: 'wall',
+    },
+    {
+      minX: -WORLD_HALF_SIZE,
+      maxX: WORLD_HALF_SIZE,
+      minZ: -WORLD_HALF_SIZE - wallThick,
+      maxZ: -WORLD_HALF_SIZE,
+      type: 'wall',
+    },
+    {
+      minX: -WORLD_HALF_SIZE,
+      maxX: WORLD_HALF_SIZE,
+      minZ: WORLD_HALF_SIZE,
+      maxZ: WORLD_HALF_SIZE + wallThick,
+      type: 'wall',
+    }
   );
 
   // Low dark jersey base
@@ -1467,7 +1544,7 @@ export function buildCity(scene) {
 
     // Skyscraper windows: sleek dark architectural glass in daylight, vibrant lit windows at night
     const facadeEmissive = 0.04 + 1.28 * nf;
-    const facadeRoughness = 0.28 + 0.10 * nf;
+    const facadeRoughness = 0.28 + 0.1 * nf;
     for (let i = 0; i < facadeMaterials.length; i++) {
       facadeMaterials[i].emissiveIntensity = facadeEmissive;
       facadeMaterials[i].roughness = facadeRoughness;
@@ -1509,7 +1586,7 @@ export function buildCity(scene) {
     for (let i = 0; i < signMaterials.length; i++) {
       signMaterials[i].emissiveIntensity = signBase;
     }
-    archNeonMat.emissiveIntensity = 0.30 + 1.65 * nf;
+    archNeonMat.emissiveIntensity = 0.3 + 1.65 * nf;
   }
 
   function update(dt, elapsedTime = 0) {
@@ -1525,11 +1602,13 @@ export function buildCity(scene) {
     const signBase = 0.24 + 1.18 * nf;
     const signAmp = 0.05 + 0.17 * nf;
     for (let i = 0; i < signMaterials.length; i++) {
-      signMaterials[i].emissiveIntensity = signBase + signAmp * Math.sin(elapsedTime * 1.9 + i * 1.15);
+      signMaterials[i].emissiveIntensity =
+        signBase + signAmp * Math.sin(elapsedTime * 1.9 + i * 1.15);
     }
 
     // Overhead arch neon shimmer
-    archNeonMat.emissiveIntensity = (0.30 + 1.65 * nf) + (0.06 + 0.19 * nf) * Math.sin(elapsedTime * 2.4);
+    archNeonMat.emissiveIntensity =
+      0.3 + 1.65 * nf + (0.06 + 0.19 * nf) * Math.sin(elapsedTime * 2.4);
 
     // Floating plaza monoliths
     for (let i = 0; i < animatedMonoliths.length; i++) {
@@ -1546,7 +1625,15 @@ export function buildCity(scene) {
     const disposedGeos = new Set();
     const disposedMats = new Set();
     const disposedTexs = new Set();
-    const texKeys = ['map', 'roughnessMap', 'metalnessMap', 'bumpMap', 'normalMap', 'emissiveMap', 'alphaMap'];
+    const texKeys = [
+      'map',
+      'roughnessMap',
+      'metalnessMap',
+      'bumpMap',
+      'normalMap',
+      'emissiveMap',
+      'alphaMap',
+    ];
 
     cityGroup.traverse((child) => {
       if (child.isMesh) {

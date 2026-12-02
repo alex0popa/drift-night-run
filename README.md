@@ -14,19 +14,19 @@ Then open `http://localhost:8080`.
 
 ## Controls
 
-| Action | Keyboard |
-| --- | --- |
+| Action                       | Keyboard               |
+| ---------------------------- | ---------------------- |
 | Accelerate / Brake & Reverse | `W` / `S` or `↑` / `↓` |
-| Steer | `A` / `D` or `←` / `→` |
-| Handbrake / Drift | `Space` |
-| Nitro Boost | `Shift` |
-| Camera | `C` |
-| Reset Car | `R` |
-| Missions | `N` or `Tab` |
-| Cycle Time of Day | `T` |
-| Interact / Confirm | `E` or `Enter` |
-| Pause | `Esc` or `P` |
-| Mute Audio | `M` |
+| Steer                        | `A` / `D` or `←` / `→` |
+| Handbrake / Drift            | `Space`                |
+| Nitro Boost                  | `Shift`                |
+| Camera                       | `C`                    |
+| Reset Car                    | `R`                    |
+| Missions                     | `N` or `Tab`           |
+| Cycle Time of Day            | `T`                    |
+| Interact / Confirm           | `E` or `Enter`         |
+| Pause                        | `Esc` or `P`           |
+| Mute Audio                   | `M`                    |
 
 On touch devices, on-screen virtual driving controls are available automatically.
 
