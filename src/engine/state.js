@@ -39,7 +39,7 @@ export const CAR_SPECS = Object.freeze({
     bodyColor: 0x141b2d,
     accentColor: 0x00f0ff,
     // Physics base specs (units in m/s and game-tuned scalars)
-    maxSpeed: 34,        // ~122 km/h base
+    maxSpeed: 48,        // ~173 km/h base
     acceleration: 26,
     handling: 1.0,
     nitroCapacity: 100,
@@ -56,7 +56,7 @@ export const CAR_SPECS = Object.freeze({
     repRequired: 100,
     bodyColor: 0x1e1326,
     accentColor: 0xff2a85,
-    maxSpeed: 38,        // ~137 km/h base
+    maxSpeed: 54,        // ~194 km/h base
     acceleration: 30,
     handling: 1.14,
     nitroCapacity: 115,
@@ -73,7 +73,7 @@ export const CAR_SPECS = Object.freeze({
     repRequired: 250,
     bodyColor: 0x101824,
     accentColor: 0xffb800,
-    maxSpeed: 43,        // ~155 km/h base
+    maxSpeed: 62,        // ~223 km/h base
     acceleration: 35,
     handling: 1.2,
     nitroCapacity: 135,
@@ -90,7 +90,7 @@ export const CAR_SPECS = Object.freeze({
     repRequired: 50,
     bodyColor: 0xf2f4f8,
     accentColor: 0xff2a85,
-    maxSpeed: 35,        // ~126 km/h base
+    maxSpeed: 50,        // ~180 km/h base
     acceleration: 29,
     handling: 1.18,
     nitroCapacity: 105,
@@ -107,7 +107,7 @@ export const CAR_SPECS = Object.freeze({
     repRequired: 150,
     bodyColor: 0x8a0f14,
     accentColor: 0xffb800,
-    maxSpeed: 40,        // ~144 km/h base
+    maxSpeed: 57,        // ~205 km/h base
     acceleration: 33,
     handling: 0.98,
     nitroCapacity: 125,
@@ -124,7 +124,7 @@ export const CAR_SPECS = Object.freeze({
     repRequired: 450,
     bodyColor: 0x0a0d14,
     accentColor: 0x39ff14,
-    maxSpeed: 48,        // ~173 km/h base
+    maxSpeed: 68,        // ~245 km/h base
     acceleration: 38,
     handling: 1.3,
     nitroCapacity: 145,
