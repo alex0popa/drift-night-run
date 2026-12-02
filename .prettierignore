@@ -1,0 +1,5 @@
+node_modules
+dist
+.backups
+package-lock.json
+security_best_practices_report.md

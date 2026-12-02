@@ -1,0 +1,23 @@
+{
+  "name": "drift-night-run",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NEON DRIFT: NIGHT RUN — 3D browser arcade drift game",
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test tests/*.test.js",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.6",
+    "globals": "^16.0.0",
+    "prettier": "^3.9.9"
+  }
+}
