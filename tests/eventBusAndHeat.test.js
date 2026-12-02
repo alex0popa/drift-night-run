@@ -48,10 +48,26 @@ describe('HeatSystem & HEAT_LEVELS', () => {
     }
   });
 
-  it('starts clear at level 0 and resets cleanly', () => {
-    const heat = new HeatSystem();
+  it('escalates heat on infractions and resets cleanly via resetHeat()', () => {
+    const bus = new EventBus();
+    const events = [];
+    bus.on('police:heatChange', (payload) => events.push(payload));
+
+    const heat = new HeatSystem(bus);
     assert.equal(heat.level, 0);
     assert.equal(heat.status, 'clear');
+
+    heat.setFreeRoamEnabled(true);
+    heat.addInfraction('pedestrian_hit', { witnessed: true });
+    assert.ok(heat.level >= 1, 'Expected infraction to raise heat level');
+    assert.equal(heat.status, 'pursuit');
+
+    heat.bustProgress = 0.6;
+    heat.resetHeat();
+    assert.equal(heat.level, 0);
+    assert.equal(heat.heat, 0);
     assert.equal(heat.bustProgress, 0);
+    assert.equal(heat.status, 'patrol');
+    assert.ok(events.length > 0);
   });
 });
