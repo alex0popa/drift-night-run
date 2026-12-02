@@ -121,4 +121,44 @@ describe('GameState core state transitions', () => {
       assert.ok(store.has(STORAGE_KEY));
     });
   });
+
+  it('enforces economy, rep, upgrade caps, and ownership guards', () => {
+    withMockStorage(() => {
+      const gs = new GameState();
+
+      // Cannot select or upgrade an unowned car
+      assert.equal(gs.selectCar('ronin'), false);
+      assert.equal(gs.upgradeCar('ronin', 'engine'), false);
+
+      // Cannot buy ronin with default credits (500) & rep (0)
+      assert.equal(gs.canBuyCar('ronin').ok, false);
+      assert.equal(gs.buyCar('ronin'), false);
+
+      // Grant sufficient rep & credits -> purchase succeeds once, double purchase rejected
+      gs.addRewards({ credits: CAR_SPECS.ronin.price, reputation: CAR_SPECS.ronin.repRequired });
+      assert.equal(gs.buyCar('ronin'), true);
+      assert.equal(gs.getSnapshot().selectedCar, 'ronin');
+      assert.equal(gs.buyCar('ronin'), false);
+
+      // Upgrade engine up to UPGRADE_MAX_LEVEL, then reject further upgrades
+      gs.addRewards({ credits: 50000 });
+      for (let tier = 0; tier < UPGRADE_MAX_LEVEL; tier++) {
+        assert.equal(gs.upgradeCar('ronin', 'engine'), true);
+      }
+      assert.equal(gs.upgradeCar('ronin', 'engine'), false);
+
+      // chargeCredits never drops below 0
+      const remaining = gs.getSnapshot().credits;
+      const charged = gs.chargeCredits(remaining + 9999);
+      assert.equal(charged, remaining);
+      assert.equal(gs.getSnapshot().credits, 0);
+
+      // recordMissionComplete updates bestTimes only when faster and rejects unsafe keys
+      assert.equal(gs.recordMissionComplete('__proto__', 10), false);
+      assert.equal(gs.recordMissionComplete('m1_express_delivery', 30.5), true);
+      assert.equal(gs.recordMissionComplete('m1_express_delivery', 35.0), false);
+      assert.equal(gs.recordMissionComplete('m1_express_delivery', 24.2), true);
+      assert.equal(gs.getSnapshot().bestTimes.m1_express_delivery, 24.2);
+    });
+  });
 });

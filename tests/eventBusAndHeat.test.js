@@ -70,4 +70,82 @@ describe('HeatSystem & HEAT_LEVELS', () => {
     assert.equal(heat.status, 'patrol');
     assert.ok(events.length > 0);
   });
+
+  it('transitions pursuit -> cooldown -> evaded when LOS is lost and awards bounty', () => {
+    const bus = new EventBus();
+    const evadedEvents = [];
+    bus.on('police:evaded', (p) => evadedEvents.push(p));
+
+    const heat = new HeatSystem(bus);
+    heat.setFreeRoamEnabled(true);
+    heat.addInfraction('pedestrian_hit', { witnessed: true });
+    assert.equal(heat.status, 'pursuit');
+
+    // Lose LOS for > 3s -> enters cooldown
+    heat.updatePursuitLifecycle(3.2, {
+      anyLOS: false,
+      closeBustCount: 0,
+      playerSpeedKmh: 120,
+      nearestCopDist: 150,
+      playerState: { x: 0, z: 0 },
+    });
+    assert.equal(heat.status, 'cooldown');
+
+    // Stay out of sight until evadeProgress reaches 1
+    let evaded = false;
+    for (let i = 0; i < 40 && !evaded; i++) {
+      const res = heat.updatePursuitLifecycle(0.5, {
+        anyLOS: false,
+        closeBustCount: 0,
+        playerSpeedKmh: 120,
+        nearestCopDist: 150,
+        playerState: { x: 0, z: 0 },
+      });
+      evaded = res.evaded;
+    }
+
+    assert.equal(evaded, true);
+    assert.equal(heat.level, 0);
+    assert.equal(heat.status, 'patrol');
+    assert.equal(evadedEvents.length, 1);
+    assert.ok(evadedEvents[0].bounty > 0);
+  });
+
+  it('triggers busted when pinned at low speed and isolates inMissionPursuit from free-roam heat', () => {
+    const bus = new EventBus();
+    const caughtEvents = [];
+    bus.on('police:caught', (p) => caughtEvents.push(p));
+
+    const heat = new HeatSystem(bus);
+    heat.setFreeRoamEnabled(true);
+    heat.addInfraction('police_hit');
+
+    let busted = false;
+    for (let i = 0; i < 20 && !busted; i++) {
+      const res = heat.updatePursuitLifecycle(0.25, {
+        anyLOS: true,
+        closeBustCount: 2,
+        playerSpeedKmh: 5,
+        nearestCopDist: 4,
+        playerState: { x: 0, z: 0 },
+      });
+      busted = res.busted;
+    }
+
+    assert.equal(busted, true);
+    assert.equal(heat.status, 'busted');
+    assert.equal(caughtEvents.length, 1);
+    assert.equal(caughtEvents[0].freeRoam, true);
+    assert.ok(caughtEvents[0].fine > 0);
+
+    // Mission pursuit hides free-roam heat in snapshot
+    const missionHeat = new HeatSystem(bus);
+    missionHeat.setFreeRoamEnabled(true);
+    missionHeat.addInfraction('police_hit');
+    missionHeat.setMissionPursuit(true);
+    const snap = missionHeat.getSnapshot(3, 0);
+    assert.equal(snap.inMissionPursuit, true);
+    assert.equal(snap.level, 0);
+    assert.equal(snap.heat, 0);
+  });
 });
