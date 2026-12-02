@@ -216,7 +216,9 @@ export class AudioManager {
     const speedRatio = Math.max(0, Math.min(1.5, telemetry.speedRatio ?? 0));
     const rpm = Math.max(0, Math.min(1.3, telemetry.rpm ?? speedRatio));
     const isNitro = Boolean(telemetry.isNitro);
-    const driftInt = telemetry.isDrifting ? Math.max(0, Math.min(1, telemetry.driftIntensity ?? 0.6)) : 0;
+    const driftInt = telemetry.isDrifting
+      ? Math.max(0, Math.min(1, telemetry.driftIntensity ?? 0.6))
+      : 0;
     const policeInt = Math.max(0, Math.min(1, telemetry.policeIntensity ?? 0));
 
     // Engine synth

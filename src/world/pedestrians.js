@@ -15,12 +15,12 @@ import { CITY_CONFIG } from '../engine/state.js';
 // Constants & Tunables
 // ---------------------------------------------------------------------------
 const DEFAULT_COUNT = 120;
-const SIDEWALK_INSET = 2.25;          // Centerline inset from block edge (clears buildings <=18.29m & lamps at 20.7m)
-const CURB_WAIT_INSET = 0.55;         // Corner curb wait spot inset inside block
-const CROSSWALK_LINE_OFFSET = 6.84;   // Center of painted zebra stripes inside 16x16 intersection
-const CROSSWALK_END_OFFSET = 7.2;     // X/Z coordinate along zebra stripe near curb step-off
+const SIDEWALK_INSET = 2.25; // Centerline inset from block edge (clears buildings <=18.29m & lamps at 20.7m)
+const CURB_WAIT_INSET = 0.55; // Corner curb wait spot inset inside block
+const CROSSWALK_LINE_OFFSET = 6.84; // Center of painted zebra stripes inside 16x16 intersection
+const CROSSWALK_END_OFFSET = 7.2; // X/Z coordinate along zebra stripe near curb step-off
 const BUILDING_KEEP_OUT_HALF = 18.55; // Half-extent of building keep-out square inside 44x44 block
-const LAMP_POLE_OFFSET = 11.0;        // Streetlight pole offset from block center along edges
+const LAMP_POLE_OFFSET = 11.0; // Streetlight pole offset from block center along edges
 const LAMP_POLE_INSET_FROM_CENTER = 20.7; // halfBlock (22) - 1.3
 const LAMP_POLE_RADIUS = 0.36;
 const PED_RADIUS = 0.28;
@@ -41,17 +41,18 @@ const STATE_RETURN_SIDEWALK = 9;
 
 // High-contrast urban & cyberpunk clothing palettes (readable against sidewalks in day & night)
 const JACKET_PALETTE = [
-  0xe8eef8, 0xff4d6d, 0xffb703, 0x00d4ff, 0xf77f00,
-  0x56cfe1, 0xd63af9, 0x4cc9f0, 0x90be6d, 0xf4a261,
-  0xe07a5f, 0xc7d2fe, 0x3b82f6,
+  0xe8eef8, 0xff4d6d, 0xffb703, 0x00d4ff, 0xf77f00, 0x56cfe1, 0xd63af9, 0x4cc9f0, 0x90be6d,
+  0xf4a261, 0xe07a5f, 0xc7d2fe, 0x3b82f6,
 ];
 
-const PANTS_PALETTE = [
-  0x2c364d, 0x3b445e, 0x4b5670, 0x3f3652, 0x526078, 0x2d4354,
-];
+const PANTS_PALETTE = [0x2c364d, 0x3b445e, 0x4b5670, 0x3f3652, 0x526078, 0x2d4354];
 
 const SKIN_HEAD_PALETTE = [
-  0xd9a98b, 0xc48b6b, 0x9b6449, 0x6c4331, 0xebbfa5,
+  0xd9a98b,
+  0xc48b6b,
+  0x9b6449,
+  0x6c4331,
+  0xebbfa5,
   0x20283c, // Dark cyber-helmet/hood
   0x181c28, // Matte visor helmet
 ];
@@ -109,7 +110,7 @@ export function buildSidewalkGraph(cityConfig = CITY_CONFIG, cityBlocks = null) 
   const gridCount = cityConfig?.GRID_COUNT ?? CITY_CONFIG.GRID_COUNT;
   const blockSize = cityConfig?.BLOCK_SIZE ?? CITY_CONFIG.BLOCK_SIZE;
   const roadWidth = cityConfig?.ROAD_WIDTH ?? CITY_CONFIG.ROAD_WIDTH;
-  const cellSize = cityConfig?.CELL_SIZE ?? (blockSize + roadWidth);
+  const cellSize = cityConfig?.CELL_SIZE ?? blockSize + roadWidth;
   const worldHalfSize = cityConfig?.WORLD_HALF_SIZE ?? CITY_CONFIG.WORLD_HALF_SIZE;
   const sidewalkHeight = cityConfig?.SIDEWALK_HEIGHT ?? CITY_CONFIG.SIDEWALK_HEIGHT;
 
@@ -227,10 +228,7 @@ export function buildSidewalkGraph(cityConfig = CITY_CONFIG, cityBlocks = null) 
     const blk = getBlockAt(x, z);
     if (!blk) return false;
     const limit = BUILDING_KEEP_OUT_HALF - 0.2 + margin;
-    return (
-      Math.abs(x - blk.centerX) < limit &&
-      Math.abs(z - blk.centerZ) < limit
-    );
+    return Math.abs(x - blk.centerX) < limit && Math.abs(z - blk.centerZ) < limit;
   }
 
   /**
@@ -252,7 +250,8 @@ export function buildSidewalkGraph(cityConfig = CITY_CONFIG, cityBlocks = null) 
       // Curb wait inset on each block corner
       const curbFromX = dirX > 0 ? fromBlk.maxX - CURB_WAIT_INSET : fromBlk.minX + CURB_WAIT_INSET;
       const curbToX = dirX > 0 ? toBlk.minX + CURB_WAIT_INSET : toBlk.maxX - CURB_WAIT_INSET;
-      const curbZ = fromNode.sz < 0 ? fromBlk.minZ + CURB_WAIT_INSET : fromBlk.maxZ - CURB_WAIT_INSET;
+      const curbZ =
+        fromNode.sz < 0 ? fromBlk.minZ + CURB_WAIT_INSET : fromBlk.maxZ - CURB_WAIT_INSET;
       // Zebra stripe Z is inside the intersection (+6.84 for North block edge, -6.84 for South block edge)
       const zebraZ = roadZ - fromNode.sz * CROSSWALK_LINE_OFFSET;
 
@@ -275,7 +274,8 @@ export function buildSidewalkGraph(cityConfig = CITY_CONFIG, cityBlocks = null) 
       const roadX = fromNode.sx < 0 ? fromBlk.minX - halfRoad : fromBlk.maxX + halfRoad;
       const curbFromZ = dirZ > 0 ? fromBlk.maxZ - CURB_WAIT_INSET : fromBlk.minZ + CURB_WAIT_INSET;
       const curbToZ = dirZ > 0 ? toBlk.minZ + CURB_WAIT_INSET : toBlk.maxZ - CURB_WAIT_INSET;
-      const curbX = fromNode.sx < 0 ? fromBlk.minX + CURB_WAIT_INSET : fromBlk.maxX - CURB_WAIT_INSET;
+      const curbX =
+        fromNode.sx < 0 ? fromBlk.minX + CURB_WAIT_INSET : fromBlk.maxX - CURB_WAIT_INSET;
       const zebraX = roadX - fromNode.sx * CROSSWALK_LINE_OFFSET;
 
       outX[0] = fromNode.x;
@@ -435,7 +435,8 @@ export class PedestrianManager {
     this._eventBus = eventBus || null;
     this._count = Math.max(0, Math.floor(options.count ?? DEFAULT_COUNT));
     this._seed = options.seed ?? 772077;
-    this._lodDistSq = options.lodDistance != null ? options.lodDistance * options.lodDistance : LOD_ANIM_DIST_SQ;
+    this._lodDistSq =
+      options.lodDistance != null ? options.lodDistance * options.lodDistance : LOD_ANIM_DIST_SQ;
 
     this._graph = buildSidewalkGraph(CITY_CONFIG, city?.blocks ?? null);
     this._rng = createRng(this._seed);
@@ -548,10 +549,10 @@ export class PedestrianManager {
     const n = this._count;
 
     // Origin of _bodyDummy is at pelvis/hip (0.80m above soles when upright)
-    const torsoGeo = new THREE.BoxGeometry(0.40, 0.58, 0.22);
+    const torsoGeo = new THREE.BoxGeometry(0.4, 0.58, 0.22);
     const headGeo = new THREE.BoxGeometry(0.24, 0.25, 0.24);
-    const legGeo = new THREE.BoxGeometry(0.135, 0.80, 0.155);
-    legGeo.translate(0, -0.40, 0); // Hip pivot at y = 0
+    const legGeo = new THREE.BoxGeometry(0.135, 0.8, 0.155);
+    legGeo.translate(0, -0.4, 0); // Hip pivot at y = 0
     const armGeo = new THREE.BoxGeometry(0.115, 0.54, 0.125);
     armGeo.translate(0, -0.27, 0); // Shoulder pivot at y = 0
     const visorGeo = new THREE.BoxGeometry(0.255, 0.068, 0.055);
@@ -1005,7 +1006,7 @@ export class PedestrianManager {
 
       const dist = Math.sqrt(distSq) || 0.001;
       const along = dx * car.ux + dz * car.uz;
-      const sideSigned = dx * (-car.uz) + dz * car.ux;
+      const sideSigned = dx * -car.uz + dz * car.ux;
       const perpDist = Math.abs(sideSigned);
 
       // Crossing / curb check for vehicles heading toward this ped
@@ -1027,7 +1028,8 @@ export class PedestrianManager {
       if (car.speed >= 5.5 && along >= -1.5 && along <= car.detectDist) {
         const corridorHalf = car.radius + (ped.onSidewalk ? 2.4 : 3.2);
         if (perpDist <= corridorHalf) {
-          const isImminent = along > 0 && along < 8.5 && car.speed > 9.5 && perpDist <= car.radius + 2.1;
+          const isImminent =
+            along > 0 && along < 8.5 && car.speed > 9.5 && perpDist <= car.radius + 2.1;
           const sev = isImminent ? 3 : 2;
           if (sev > bestSeverity) {
             bestSeverity = sev;
@@ -1149,7 +1151,9 @@ export class PedestrianManager {
     this._collectThreats(playerState, vehicles, step);
 
     const g = this._graph;
-    const hasPlayer = Boolean(playerState && Number.isFinite(playerState.x) && Number.isFinite(playerState.z));
+    const hasPlayer = Boolean(
+      playerState && Number.isFinite(playerState.x) && Number.isFinite(playerState.z)
+    );
     const px = hasPlayer ? playerState.x : 0;
     const pz = hasPlayer ? playerState.z : 0;
 
@@ -1334,7 +1338,9 @@ export class PedestrianManager {
     ped.z += ped.vz * step;
 
     const targetYaw = Math.atan2(-ux, -uz);
-    ped.yaw = normalizeAngle(ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -7.5 * step, 7.5 * step));
+    ped.yaw = normalizeAngle(
+      ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -7.5 * step, 7.5 * step)
+    );
     ped.walkPhase += speed * 4.4 * step;
     ped.pitch = damp(ped.pitch, -0.04, 10, step);
     ped.roll = damp(ped.roll, 0, 10, step);
@@ -1396,7 +1402,9 @@ export class PedestrianManager {
     const lookDx = ped.crossX[2] - ped.x;
     const lookDz = ped.crossZ[2] - ped.z;
     const targetYaw = Math.atan2(-lookDx, -lookDz);
-    ped.yaw = normalizeAngle(ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -7.0 * step, 7.0 * step));
+    ped.yaw = normalizeAngle(
+      ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -7.0 * step, 7.0 * step)
+    );
     ped.pitch = damp(ped.pitch, 0, 10, step);
     ped.roll = damp(ped.roll, 0, 10, step);
 
@@ -1444,7 +1452,9 @@ export class PedestrianManager {
     ped.z += ped.vz * step;
 
     const targetYaw = Math.atan2(-ux, -uz);
-    ped.yaw = normalizeAngle(ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -8.5 * step, 8.5 * step));
+    ped.yaw = normalizeAngle(
+      ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -8.5 * step, 8.5 * step)
+    );
     ped.walkPhase += speed * 4.8 * step;
     ped.pitch = damp(ped.pitch, hurryBoost > 1 ? -0.14 : -0.04, 10, step);
     ped.roll = damp(ped.roll, 0, 10, step);
@@ -1459,7 +1469,9 @@ export class PedestrianManager {
     ped.z += ped.vz * step;
 
     const targetYaw = Math.atan2(-ped.panicDirX, -ped.panicDirZ);
-    ped.yaw = normalizeAngle(ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -12 * step, 12 * step));
+    ped.yaw = normalizeAngle(
+      ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -12 * step, 12 * step)
+    );
     ped.walkPhase += speed * 5.2 * step;
     ped.pitch = damp(ped.pitch, -0.22, 12, step);
     ped.roll = damp(ped.roll, 0, 12, step);
@@ -1482,7 +1494,9 @@ export class PedestrianManager {
     }
 
     const targetYaw = Math.atan2(-ped.panicDirX, -ped.panicDirZ);
-    ped.yaw = normalizeAngle(ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -14 * step, 14 * step));
+    ped.yaw = normalizeAngle(
+      ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -14 * step, 14 * step)
+    );
     ped.pitch = damp(ped.pitch, -0.45, 14, step);
     ped.roll = damp(ped.roll, ped.sideSign * 0.25, 14, step);
     ped.walkPhase += 22.0 * step;
@@ -1593,7 +1607,9 @@ export class PedestrianManager {
     ped.z += ped.vz * step;
 
     const targetYaw = Math.atan2(-ux, -uz);
-    ped.yaw = normalizeAngle(ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -8.0 * step, 8.0 * step));
+    ped.yaw = normalizeAngle(
+      ped.yaw + clamp(normalizeAngle(targetYaw - ped.yaw), -8.0 * step, 8.0 * step)
+    );
     ped.walkPhase += speed * 4.6 * step;
     ped.pitch = damp(ped.pitch, -0.06, 10, step);
     ped.roll = damp(ped.roll, 0, 10, step);
@@ -1646,7 +1662,7 @@ export class PedestrianManager {
       }
     }
 
-    const pelvisY = 0.14 + (0.80 * hs - 0.14) * uprightFrac + bobY * uprightFrac;
+    const pelvisY = 0.14 + (0.8 * hs - 0.14) * uprightFrac + bobY * uprightFrac;
     bodyDummy.position.set(ped.x, ped.y + pelvisY, ped.z);
     bodyDummy.rotation.set(ped.pitch, ped.yaw, ped.roll);
     bodyDummy.scale.set(ws, hs, ws);

@@ -47,6 +47,7 @@
 ```
 
 ### Import Rules
+
 - Always import Three.js as `import * as THREE from 'three';`.
 - Three.js addons (if needed, e.g., `EffectComposer`, `UnrealBloomPass`) use `import { ... } from 'three/addons/...'`.
 - All local ES module imports **must** include the `.js` extension and use relative paths (e.g., `../engine/state.js`).
@@ -58,14 +59,14 @@
 
 Three.js standard right-handed **Y-up** coordinate system (`1 unit ≈ 1 meter`):
 
-| Axis / Property | Convention |
-|---|---|
-| **`+Y`** | Up. Road surface is `y = 0`. Sidewalk top is `y = 0.16`. Building bases sit at `y = 0.16`. |
-| **Vehicle Local Forward** | **`-Z`** (standard Three.js). Local `+X` = right, local `+Y` = up. |
-| **Vehicle `heading` (yaw, radians)** | `heading = 0` faces `-Z`. `mesh.rotation.y = heading`. |
-| **Forward unit vector** | `fx = -Math.sin(heading)`, `fz = -Math.cos(heading)` |
-| **Right unit vector** | `rx = Math.cos(heading)`, `rz = -Math.sin(heading)` |
-| **Steering sign** | `steer > 0` turns **left** (increases `heading`, CCW from top-down); `steer < 0` turns **right**. |
+| Axis / Property                      | Convention                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **`+Y`**                             | Up. Road surface is `y = 0`. Sidewalk top is `y = 0.16`. Building bases sit at `y = 0.16`.        |
+| **Vehicle Local Forward**            | **`-Z`** (standard Three.js). Local `+X` = right, local `+Y` = up.                                |
+| **Vehicle `heading` (yaw, radians)** | `heading = 0` faces `-Z`. `mesh.rotation.y = heading`.                                            |
+| **Forward unit vector**              | `fx = -Math.sin(heading)`, `fz = -Math.cos(heading)`                                              |
+| **Right unit vector**                | `rx = Math.cos(heading)`, `rz = -Math.sin(heading)`                                               |
+| **Steering sign**                    | `steer > 0` turns **left** (increases `heading`, CCW from top-down); `steer < 0` turns **right**. |
 
 ### City Grid Constants (`CITY_CONFIG` in `src/engine/state.js`)
 
@@ -73,13 +74,13 @@ All modules **must** import `CITY_CONFIG` from `../engine/state.js` instead of h
 
 ```js
 export const CITY_CONFIG = {
-  GRID_COUNT: 6,              // 6 x 6 city blocks -> 7 x 7 road intersections
-  BLOCK_SIZE: 44,             // Each block footprint: 44m x 44m
-  ROAD_WIDTH: 16,             // Road width: 16m (2 lanes x 6m + 2m shoulder margins)
-  CELL_SIZE: 60,              // BLOCK_SIZE + ROAD_WIDTH
-  WORLD_HALF_SIZE: 188,       // Outer boundary walls at x = ±188, z = ±188
+  GRID_COUNT: 6, // 6 x 6 city blocks -> 7 x 7 road intersections
+  BLOCK_SIZE: 44, // Each block footprint: 44m x 44m
+  ROAD_WIDTH: 16, // Road width: 16m (2 lanes x 6m + 2m shoulder margins)
+  CELL_SIZE: 60, // BLOCK_SIZE + ROAD_WIDTH
+  WORLD_HALF_SIZE: 188, // Outer boundary walls at x = ±188, z = ±188
   SIDEWALK_HEIGHT: 0.16,
-  LANE_OFFSET: 3.4,           // Center of right-hand lane from road centerline
+  LANE_OFFSET: 3.4, // Center of right-hand lane from road centerline
   SPAWN_POINT: { x: 0, y: 0, z: 60, heading: 0 },
   PALETTE: {
     sky: 0x070b18,
@@ -98,6 +99,7 @@ export const CITY_CONFIG = {
 ```
 
 #### Exact Grid Math
+
 - **Road centerlines** (`i = 0..6`): `coord(i) = (i - 3) * 60` → `[-180, -120, -60, 0, 60, 120, 180]`.
 - **Block centers** (`b = 0..5`): `center(b) = (b - 2.5) * 60` → `[-150, -90, -30, 30, 90, 150]`.
 - **Block AABB**: `[centerX - 22, centerX + 22]` × `[centerZ - 22, centerZ + 22]`.
@@ -108,9 +110,11 @@ export const CITY_CONFIG = {
 ## 3. Module API Contracts
 
 ### 3.1 `src/world/sceneSetup.js` (`world_3d_artist`)
+
 ```js
 export function createSceneContext(canvas, options = {})
 ```
+
 - **Params**: `canvas: HTMLCanvasElement`, `options: { quality?: 'high' | 'medium' }`.
 - **Returns**:
   ```js
@@ -127,9 +131,11 @@ export function createSceneContext(canvas, options = {})
   ```
 
 ### 3.2 `src/world/cityBuilder.js` (`world_3d_artist`)
+
 ```js
 export function buildCity(scene)
 ```
+
 - **Params**: `scene: THREE.Scene`.
 - **Returns**:
   ```js
@@ -151,6 +157,7 @@ export function buildCity(scene)
 - **Performance rule**: Use `InstancedMesh` or merged geometries for streetlights, windows, and repeated props to keep draw calls low (`< 120` draw calls total).
 
 ### 3.3 `src/world/particles.js` (`world_3d_artist`)
+
 ```js
 export class ParticleSystem {
   constructor(scene, options = {})
@@ -163,14 +170,17 @@ export class ParticleSystem {
   dispose()
 }
 ```
+
 - **Performance rule**: Pre-allocated particle pools (zero per-frame `new THREE.Mesh` / `new THREE.Geometry`).
 
 ### 3.4 `src/vehicles/carModels.js` (`vehicle_physics_ai`)
+
 ```js
 export const CAR_CATALOG = [ ... ]; // Mirrors CAR_SPECS ids: 'specter', 'valkyrie', 'ronin'
 
 export function createCarMesh(carId, options = {})
 ```
+
 - **Params**:
   - `carId`: `'specter' | 'valkyrie' | 'ronin' | 'traffic' | 'police'`
   - `options`: `{ accentColor?: number, bodyColor?: number, enableHeadlights?: boolean }`
@@ -190,6 +200,7 @@ export function createCarMesh(carId, options = {})
   ```
 
 ### 3.5 `src/vehicles/playerVehicle.js` (`vehicle_physics_ai`)
+
 ```js
 export class PlayerVehicle {
   constructor(scene, city, particles, eventBus, carId, effectiveStats)
@@ -209,12 +220,14 @@ export class PlayerVehicle {
   dispose()
 }
 ```
+
 - Emits via `eventBus`:
   - `player:collision` → `{ intensity, x, z, type }`
   - `player:drift` → `{ active, intensity, scoreDelta }`
   - `player:nitro` → `{ active, ratio }`
 
 ### 3.6 `src/vehicles/aiTraffic.js` (`vehicle_physics_ai`)
+
 ```js
 export class AITrafficManager {
   constructor(scene, city, eventBus, options = {}) // options: { civilianCount?: 18 }
@@ -227,11 +240,13 @@ export class AITrafficManager {
   dispose()
 }
 ```
+
 - Police pursuit behavior:
   - When `setPursuitActive(true, count, playerState)` is called, spawns `count` police interceptors at road intersections ~70–130m away from player with flashing red/blue lights.
   - Emits `police:bustProgress` `{ progress: 0..1 }` when a patrol stays within `8m` of player at low player speed (`< 25 km/h`), or `police:caught` when `progress >= 1`.
 
 ### 3.7 `src/vehicles/cameraController.js` (`vehicle_physics_ai`)
+
 ```js
 export class CameraController {
   constructor(camera)
@@ -243,9 +258,11 @@ export class CameraController {
   update(dt, playerState, isMenuOrbit = false)
 }
 ```
+
 - When `isMenuOrbit = true` (title/garage screen), gently orbits around the player car with neon reflections.
 
 ### 3.8 `src/missions/missionManager.js` (`missions_ui_ux`)
+
 ```js
 export const MISSIONS = [ ... ]; // 6 progressive missions (see Section 5)
 
@@ -269,6 +286,7 @@ export class MissionManager {
 ```
 
 ### 3.9 `src/ui/hud.js` (`missions_ui_ux`)
+
 ```js
 export class HUDManager {
   constructor(containerEl, city, eventBus)
@@ -278,6 +296,7 @@ export class HUDManager {
   dispose()
 }
 ```
+
 - Renders glassmorphism HUD into `#hud-root`:
   - Speedometer (`KM/H`) + stylized RPM arc + gear indicator
   - Nitro bar + Drift combo badge
@@ -286,6 +305,7 @@ export class HUDManager {
   - Top-right Credits, Reputation, Mute/Audio indicator, FPS badge, controls hint strip
 
 ### 3.10 `src/ui/menus.js` (`missions_ui_ux`)
+
 ```js
 export class MenuManager {
   constructor(containerEl, eventBus, gameState)
@@ -295,6 +315,7 @@ export class MenuManager {
   dispose()
 }
 ```
+
 - Emits UI intent events on `eventBus`:
   - `ui:freeRoam`
   - `ui:startMission` `{ missionId }`
@@ -312,34 +333,34 @@ export class MenuManager {
 
 ## 4. EventBus Contract (`src/engine/eventBus.js`)
 
-| Event | Emitter | Payload |
-|---|---|---|
-| `game:modeChange` | `main.js` | `{ mode: 'title' \| 'freeroam' \| 'mission' \| 'garage' \| 'paused' \| 'result' }` |
-| `mission:start` | `MissionManager` | `{ mission }` |
-| `mission:progress` | `MissionManager` | `{ missionId, current, total, label, x, z }` |
-| `mission:complete` | `MissionManager` | `{ mission, elapsedTime, creditsEarned, repEarned, isNewBest }` |
-| `mission:fail` | `MissionManager` | `{ mission, reason }` |
-| `player:collision` | `PlayerVehicle` | `{ intensity, x, z, type }` |
-| `player:drift` | `PlayerVehicle` | `{ active, intensity, scoreDelta }` |
-| `player:nitro` | `PlayerVehicle` | `{ active, ratio }` |
-| `police:bustProgress` | `AITrafficManager` | `{ progress }` |
-| `police:caught` | `AITrafficManager` | `{}` |
-| `garage:select` | `GameState` | `{ carId }` |
-| `garage:upgrade` | `GameState` | `{ carId, stat, level, cost }` |
-| `garage:purchase` | `GameState` | `{ carId, cost }` |
-| `state:change` | `GameState` | `{ state }` |
-| `ui:*` | `MenuManager` | See Section 3.10 |
+| Event                 | Emitter            | Payload                                                                            |
+| --------------------- | ------------------ | ---------------------------------------------------------------------------------- |
+| `game:modeChange`     | `main.js`          | `{ mode: 'title' \| 'freeroam' \| 'mission' \| 'garage' \| 'paused' \| 'result' }` |
+| `mission:start`       | `MissionManager`   | `{ mission }`                                                                      |
+| `mission:progress`    | `MissionManager`   | `{ missionId, current, total, label, x, z }`                                       |
+| `mission:complete`    | `MissionManager`   | `{ mission, elapsedTime, creditsEarned, repEarned, isNewBest }`                    |
+| `mission:fail`        | `MissionManager`   | `{ mission, reason }`                                                              |
+| `player:collision`    | `PlayerVehicle`    | `{ intensity, x, z, type }`                                                        |
+| `player:drift`        | `PlayerVehicle`    | `{ active, intensity, scoreDelta }`                                                |
+| `player:nitro`        | `PlayerVehicle`    | `{ active, ratio }`                                                                |
+| `police:bustProgress` | `AITrafficManager` | `{ progress }`                                                                     |
+| `police:caught`       | `AITrafficManager` | `{}`                                                                               |
+| `garage:select`       | `GameState`        | `{ carId }`                                                                        |
+| `garage:upgrade`      | `GameState`        | `{ carId, stat, level, cost }`                                                     |
+| `garage:purchase`     | `GameState`        | `{ carId, cost }`                                                                  |
+| `state:change`        | `GameState`        | `{ state }`                                                                        |
+| `ui:*`                | `MenuManager`      | See Section 3.10                                                                   |
 
 ---
 
 ## 5. Progressive Mission Catalog (6 Missions)
 
-1. **`m1_express_delivery`** (`delivery`, Rep 0): *Midnight Courier* — Single high-speed express delivery across downtown before timer expires.
-2. **`m2_neon_circuit`** (`checkpoint`, Rep 0): *Neon Sprint* — 8 high-speed sequential checkpoints through the glowing avenues.
-3. **`m3_data_drop`** (`pickup`, Rep 100): *Ghost Packets* — Collect 5 scattered encrypted data cores in any order across the city.
-4. **`m4_heat_escape`** (`escape`, Rep 200): *Redline Escape* — 3 AI police interceptors lock on; evade and hold distance > 85m for 8s (or survive 45s) to shake the heat.
-5. **`m5_hyper_circuit`** (`checkpoint`, Rep 350): *Overdrive Loop* — 12 tight high-speed checkpoints across the full perimeter & core.
-6. **`m6_blackout_run`** (`escape_delivery`, Rep 500): *Blackout Run* — Pick up 3 data caches while pursued by 4 police units and reach the extraction zone.
+1. **`m1_express_delivery`** (`delivery`, Rep 0): _Midnight Courier_ — Single high-speed express delivery across downtown before timer expires.
+2. **`m2_neon_circuit`** (`checkpoint`, Rep 0): _Neon Sprint_ — 8 high-speed sequential checkpoints through the glowing avenues.
+3. **`m3_data_drop`** (`pickup`, Rep 100): _Ghost Packets_ — Collect 5 scattered encrypted data cores in any order across the city.
+4. **`m4_heat_escape`** (`escape`, Rep 200): _Redline Escape_ — 3 AI police interceptors lock on; evade and hold distance > 85m for 8s (or survive 45s) to shake the heat.
+5. **`m5_hyper_circuit`** (`checkpoint`, Rep 350): _Overdrive Loop_ — 12 tight high-speed checkpoints across the full perimeter & core.
+6. **`m6_blackout_run`** (`escape_delivery`, Rep 500): _Blackout Run_ — Pick up 3 data caches while pursued by 4 police units and reach the extraction zone.
 
 ---
 
@@ -354,9 +375,9 @@ Key: `'neon_drift_night_run_v1'`
   "ownedCars": ["specter"],
   "selectedCar": "specter",
   "upgrades": {
-    "specter":  { "engine": 0, "handling": 0, "nitro": 0, "armor": 0 },
+    "specter": { "engine": 0, "handling": 0, "nitro": 0, "armor": 0 },
     "valkyrie": { "engine": 0, "handling": 0, "nitro": 0, "armor": 0 },
-    "ronin":    { "engine": 0, "handling": 0, "nitro": 0, "armor": 0 }
+    "ronin": { "engine": 0, "handling": 0, "nitro": 0, "armor": 0 }
   },
   "completedMissions": [],
   "bestTimes": {},
@@ -374,7 +395,6 @@ Key: `'neon_drift_night_run_v1'`
 }
 ```
 
-
 ---
 
 ## 7. v2 Systems — Cars, Paint Shop, Pedestrians, Most Wanted Police, Day/Night & Touch
@@ -383,15 +403,16 @@ Key: `'neon_drift_night_run_v1'`
 
 ### 7.1 Module Map
 
-| Area | Primary Files |
-|---|---|
-| Vehicles & Camera | `src/vehicles/carModels.js`, `src/vehicles/playerVehicle.js`, `src/vehicles/cameraController.js` |
+| Area                 | Primary Files                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Vehicles & Camera    | `src/vehicles/carModels.js`, `src/vehicles/playerVehicle.js`, `src/vehicles/cameraController.js`                           |
 | Traffic & Pursuit AI | `src/vehicles/aiTraffic.js`, `src/vehicles/roadblocks.js`, `src/vehicles/ai/heatSystem.js`, `src/vehicles/ai/roadGraph.js` |
-| Pedestrians | `src/world/pedestrians.js` |
-| UI, HUD & Touch | `src/ui/menus.js`, `src/ui/hud.js`, `styles/main.css` |
-| Core & Integration | `src/engine/state.js`, `src/engine/input.js`, `src/world/sceneSetup.js`, `src/main.js` |
+| Pedestrians          | `src/world/pedestrians.js`                                                                                                 |
+| UI, HUD & Touch      | `src/ui/menus.js`, `src/ui/hud.js`, `styles/main.css`                                                                      |
+| Core & Integration   | `src/engine/state.js`, `src/engine/input.js`, `src/world/sceneSetup.js`, `src/main.js`                                     |
 
 ### 7.2 Car catalog & customization (state.js — DONE)
+
 - `CAR_SPECS` ids: `specter`, `ronin`, `valkyrie`, **`kitsune`** (JDM hot hatch, 800 CR / 50 REP), **`brute`** (V8 muscle, 1800 CR / 150 REP), **`apex`** (LMP hypercar, 4200 CR / 450 REP). UI should sort by `price`.
 - Exports: `PAINT_FINISHES = ['gloss','metallic','matte','pearl','chrome']`, `LIVERIES = ['none','stripes','racing','split','carbon']`, `PAINT_SWATCHES = { body[], accent[], rims[] }`, `createDefaultCustomization(carId)`.
 - Customization shape: `{ bodyColor, accentColor, rimColor, finish, livery, underglow: boolean }` (colors are `0xRRGGBB` ints).
@@ -400,6 +421,7 @@ Key: `'neon_drift_night_run_v1'`
 - `GameState.recordPursuit('busted'|'evaded', heatLevel)`, `GameState.chargeCredits(amount)` → amount deducted. New stats: `timesBusted`, `pursuitsEvaded`, `maxHeatReached`.
 
 ### 7.3 `createCarMesh(carId, options)` v2 (`vehicle_artist`)
+
 - `carId`: the 6 player ids + `'traffic'` + `'police'` (interceptor) + **`'police_suv'`** (heavy roadblock/ram unit) + **`'police_muscle'`** (fast heat-4+ unit).
 - `options`: `{ bodyColor, accentColor, rimColor, finish, livery, underglow, enableHeadlights, variant }`. For `'traffic'`, `variant` may be `0..N-1` (expose `TRAFFIC_VARIANT_COUNT`).
 - Rig return value (Section 3.4) stays backward compatible, plus:
@@ -410,23 +432,27 @@ Key: `'neon_drift_night_run_v1'`
 - Performance: share geometries/materials across instances where possible; police/traffic rigs must NOT create real `THREE.Light`s (emissive only). Total draw calls budget still `< 160`.
 
 ### 7.4 Pursuit / heat system (`pursuit_ai`) — "Most Wanted" style
+
 `AITrafficManager` keeps every existing method (missions call `setPursuitActive(active, count, playerState)`), plus:
+
 ```js
-setFreeRoamPolice(enabled)          // patrols + heat system in free roam (main.js enables in 'freeroam', disables in menus)
-reportInfraction(type, payload)     // type: 'pedestrian_hit'|'civilian_hit'|'police_hit'|'speeding'|'property'; raises heat
-setPedestrianProvider(fn)           // fn() -> Array<{ x, z, crossing: boolean }>; civilians brake for crossing peds
-getHeatState()                      // { level: 0..5, heat: 0..1 within level, status: 'clear'|'patrol'|'pursuit'|'cooldown'|'busted',
-                                    //   bustProgress: 0..1, evadeProgress: 0..1 (cooldown fill), unitsActive, unitsDisabled,
-                                    //   roadblocksActive, inMissionPursuit: boolean }
-getRoadblocksForMinimap()           // Array<{ x, z, heading, width }>
-resetHeat()                         // clears pursuit & heat (after bust / mission start)
+setFreeRoamPolice(enabled); // patrols + heat system in free roam (main.js enables in 'freeroam', disables in menus)
+reportInfraction(type, payload); // type: 'pedestrian_hit'|'civilian_hit'|'police_hit'|'speeding'|'property'; raises heat
+setPedestrianProvider(fn); // fn() -> Array<{ x, z, crossing: boolean }>; civilians brake for crossing peds
+getHeatState(); // { level: 0..5, heat: 0..1 within level, status: 'clear'|'patrol'|'pursuit'|'cooldown'|'busted',
+//   bustProgress: 0..1, evadeProgress: 0..1 (cooldown fill), unitsActive, unitsDisabled,
+//   roadblocksActive, inMissionPursuit: boolean }
+getRoadblocksForMinimap(); // Array<{ x, z, heading, width }>
+resetHeat(); // clears pursuit & heat (after bust / mission start)
 ```
+
 - `getVehiclesForMinimap()` types: `'civilian' | 'police'` (+ optional `pursuing: boolean`).
 - Events: `police:heatChange` `{ level, prevLevel }`, `police:pursuitStart` `{ level }`, `police:cooldown` `{ progress }`, `police:evaded` `{ level, bounty }`, `police:roadblock` `{ x, z }`, `police:spikeHit` `{}`, `police:unitDisabled` `{ x, z }`, existing `police:bustProgress`, `police:caught`.
 - `police:caught` payload in free roam: `{ freeRoam: true, level, fine }` (main.js charges the fine via `GameState.chargeCredits`). In missions keep `{}` semantics.
 - Civilians must never stay permanently stuck (see 7.6).
 
 ### 7.5 Pedestrians (`pedestrian_dev`) — `src/world/pedestrians.js`
+
 ```js
 export class PedestrianManager {
   constructor(scene, city, eventBus, options = {})   // { count?: 60 }
@@ -438,16 +464,19 @@ export class PedestrianManager {
   dispose()
 }
 ```
+
 - Walk on sidewalks (block perimeter ring, top `y = 0.16`), use crosswalks at intersections, idle/chat groups, flee/dive from fast cars and sirens.
 - Hit by player: non-graphic knockdown (tumble, lie, get up), emits `pedestrian:hit` `{ x, z, intensity }`. No blood/gore.
 - Must use `InstancedMesh` / merged geometry (≤ 8 draw calls total for all pedestrians).
 
 ### 7.6 Traffic stuck bug — confirmed root causes (coordinator diagnosis)
+
 1. **Block-corner pinning**: civilians steer straight to a goal point. After being knocked by the player (stun) they can end up where the straight line to the goal crosses a block; `_resolveCityBoundsForAI` then multiplies `speed *= 0.72` **every frame** while pressing into the block (frame-rate dependent), so the car stalls forever against the corner.
-2. **Mutual-yield gridlock**: obstacle avoidance makes a civilian stop for *any* car ahead within 13 m / 2.8 m lateral, regardless of that car's heading. Two cars crossing at an intersection (or one stunned car facing sideways) can see each other "ahead" → both brake to 0 → permanent deadlock that spreads to queued cars.
+2. **Mutual-yield gridlock**: obstacle avoidance makes a civilian stop for _any_ car ahead within 13 m / 2.8 m lateral, regardless of that car's heading. Two cars crossing at an intersection (or one stunned car facing sideways) can see each other "ahead" → both brake to 0 → permanent deadlock that spreads to queued cars.
 3. No recovery: nothing ever re-anchors a civilian to its lane or detects lack of progress.
 
 ### 7.7 UI (`ui_ux`)
+
 - Garage: car carousel for 6 cars (sorted by price), paint shop (body/accent/rims swatches + custom color input, finish, livery, underglow toggle) emitting `ui:customizeCar` `{ carId, customization: partial }` and `ui:resetCustomization` `{ carId }`; live preview on the 3D car.
 - HUD: Most-Wanted heat meter (5 stars/bars), pursuit status bar (PURSUIT / COOLDOWN with evade fill / BUSTED fill), roadblock & spike warnings, units disabled counter, minimap pedestrians (tiny dots), roadblocks (red bars), police with vision cone/pulse. Data arrives in `hudManager.update(dt, { ..., heatState, roadblocks, pedestrians })`.
 - Result/bust screen for free-roam bust: `menuManager.showScreen('busted', { level, fine })` and evade toast handled via `hudManager.showToast`.

@@ -207,7 +207,8 @@ export class MenuManager {
     const snapMode = this._state?.getSnapshot()?.settings?.timeMode;
     const rawMode = String(src?.mode || snapMode || this._localTimeMode || 'auto').toLowerCase();
     const mode = TIME_MODES.includes(rawMode) ? rawMode : 'auto';
-    const formatted = src?.formatted || (mode === 'day' ? '13:00' : mode === 'sunset' ? '18:25' : '22:00');
+    const formatted =
+      src?.formatted || (mode === 'day' ? '13:00' : mode === 'sunset' ? '18:25' : '22:00');
     const phase = String(src?.phase || mode).toUpperCase();
     return { mode, formatted, phase };
   }
@@ -301,7 +302,10 @@ export class MenuManager {
         tag === 'TEXTAREA' ||
         tag === 'SELECT' ||
         target.isContentEditable ||
-        (tag === 'INPUT' && target.type !== 'color' && target.type !== 'button' && target.type !== 'checkbox')
+        (tag === 'INPUT' &&
+          target.type !== 'color' &&
+          target.type !== 'button' &&
+          target.type !== 'checkbox')
       ) {
         return;
       }
@@ -312,7 +316,8 @@ export class MenuManager {
       const idx = SORTED_CAR_IDS.indexOf(this._garageCarId);
       const baseIdx = idx >= 0 ? idx : 0;
       const step = e.code === 'ArrowLeft' ? -1 : 1;
-      const nextId = SORTED_CAR_IDS[(baseIdx + step + SORTED_CAR_IDS.length) % SORTED_CAR_IDS.length];
+      const nextId =
+        SORTED_CAR_IDS[(baseIdx + step + SORTED_CAR_IDS.length) % SORTED_CAR_IDS.length];
       this._selectGarageCar(nextId);
       return;
     }
@@ -370,7 +375,10 @@ export class MenuManager {
     if (!inputEl) return;
 
     const slot = inputEl.dataset.colorInput;
-    const key = typeof slot === 'string' && Object.hasOwn(COLOR_SLOT_KEYS, slot) ? COLOR_SLOT_KEYS[slot] : null;
+    const key =
+      typeof slot === 'string' && Object.hasOwn(COLOR_SLOT_KEYS, slot)
+        ? COLOR_SLOT_KEYS[slot]
+        : null;
     const carId = this._garageCarId;
     if (!key || !this._state.isCarOwned(carId)) return;
 
@@ -387,7 +395,10 @@ export class MenuManager {
     if (!inputEl) return;
 
     const slot = inputEl.dataset.colorInput;
-    const key = typeof slot === 'string' && Object.hasOwn(COLOR_SLOT_KEYS, slot) ? COLOR_SLOT_KEYS[slot] : null;
+    const key =
+      typeof slot === 'string' && Object.hasOwn(COLOR_SLOT_KEYS, slot)
+        ? COLOR_SLOT_KEYS[slot]
+        : null;
     const carId = this._garageCarId;
     if (!key || !this._state.isCarOwned(carId)) return;
 
@@ -419,7 +430,8 @@ export class MenuManager {
   _handleMouseOut(e) {
     if (this._currentScreen !== 'garage' || !this._hoverUpgradeStat) return;
     const fromCard = e.target.closest('[data-upgrade-stat]');
-    const toCard = e.relatedTarget instanceof Element ? e.relatedTarget.closest('[data-upgrade-stat]') : null;
+    const toCard =
+      e.relatedTarget instanceof Element ? e.relatedTarget.closest('[data-upgrade-stat]') : null;
     if (fromCard && fromCard !== toCard) {
       this._hoverUpgradeStat = toCard ? toCard.dataset.upgradeStat : null;
       this._updateGaragePreview();
@@ -439,7 +451,8 @@ export class MenuManager {
   _handleFocusOut(e) {
     if (this._currentScreen !== 'garage' || !this._hoverUpgradeStat) return;
     const fromCard = e.target.closest('[data-upgrade-stat]');
-    const toCard = e.relatedTarget instanceof Element ? e.relatedTarget.closest('[data-upgrade-stat]') : null;
+    const toCard =
+      e.relatedTarget instanceof Element ? e.relatedTarget.closest('[data-upgrade-stat]') : null;
     if (fromCard && fromCard !== toCard) {
       this._hoverUpgradeStat = toCard ? toCard.dataset.upgradeStat : null;
       this._updateGaragePreview();
@@ -493,7 +506,8 @@ export class MenuManager {
         const dir = Number(btn.dataset.dir) < 0 ? -1 : 1;
         const idx = SORTED_CAR_IDS.indexOf(this._garageCarId);
         const baseIdx = idx >= 0 ? idx : 0;
-        const nextId = SORTED_CAR_IDS[(baseIdx + dir + SORTED_CAR_IDS.length) % SORTED_CAR_IDS.length];
+        const nextId =
+          SORTED_CAR_IDS[(baseIdx + dir + SORTED_CAR_IDS.length) % SORTED_CAR_IDS.length];
         this._selectGarageCar(nextId);
         break;
       }
@@ -527,7 +541,10 @@ export class MenuManager {
         const carId = this._garageCarId;
         if (!this._state.isCarOwned(carId)) break;
         const slot = btn.dataset.slot;
-        const key = typeof slot === 'string' && Object.hasOwn(COLOR_SLOT_KEYS, slot) ? COLOR_SLOT_KEYS[slot] : null;
+        const key =
+          typeof slot === 'string' && Object.hasOwn(COLOR_SLOT_KEYS, slot)
+            ? COLOR_SLOT_KEYS[slot]
+            : null;
         const colorInt = Number(btn.dataset.color);
         if (key && Number.isInteger(colorInt) && colorInt >= 0 && colorInt <= 0xffffff) {
           this._emitCustomize(carId, { [key]: colorInt });
@@ -616,14 +633,16 @@ export class MenuManager {
     const totalMissions = MISSIONS.length;
     const timeMeta = this._getActiveTimeMeta();
 
-    const modeButtonsHtml = TIME_MODES.map((m) => `
+    const modeButtonsHtml = TIME_MODES.map(
+      (m) => `
       <button
         type="button"
         class="time-seg-btn ${timeMeta.mode === m ? 'active' : ''}"
         data-action="set-time-mode"
         data-mode="${m}"
       >${m.toUpperCase()}</button>
-    `).join('');
+    `
+    ).join('');
 
     this._container.innerHTML = `
       <div class="menu-overlay title-screen">
@@ -723,43 +742,47 @@ export class MenuManager {
       `;
     }).join('');
 
-    const cardsHtml = filtered.length > 0
-      ? filtered.map((m) => {
-          const lockedClass = m.unlocked ? '' : 'locked';
-          const doneClass = m.completed ? 'completed' : '';
-          const catBadge = getMissionCategoryBadge(m);
-          const timeBadge = getMissionTimeBadge(m);
-          const policeCount = m.policeCount ?? m.patrolCount ?? 0;
+    const cardsHtml =
+      filtered.length > 0
+        ? filtered
+            .map((m) => {
+              const lockedClass = m.unlocked ? '' : 'locked';
+              const doneClass = m.completed ? 'completed' : '';
+              const catBadge = getMissionCategoryBadge(m);
+              const timeBadge = getMissionTimeBadge(m);
+              const policeCount = m.policeCount ?? m.patrolCount ?? 0;
 
-          const specs = [`${m.timeLimit}s`];
-          if (m.type === 'drift') {
-            specs.push(`${fmtNumber(m.targetDriftScore || 2500)} PT`);
-          } else if (m.type === 'checkpoint') {
-            specs.push(`${m.targets.length} GATES`);
-          } else if (m.type === 'pickup' || m.type === 'escape_delivery') {
-            specs.push(`${m.targets.length} CORES`);
-          } else if (m.type === 'delivery' && m.targets.length > 1) {
-            specs.push(`${m.targets.length} DROPS`);
-          }
+              const specs = [`${m.timeLimit}s`];
+              if (m.type === 'drift') {
+                specs.push(`${fmtNumber(m.targetDriftScore || 2500)} PT`);
+              } else if (m.type === 'checkpoint') {
+                specs.push(`${m.targets.length} GATES`);
+              } else if (m.type === 'pickup' || m.type === 'escape_delivery') {
+                specs.push(`${m.targets.length} CORES`);
+              } else if (m.type === 'delivery' && m.targets.length > 1) {
+                specs.push(`${m.targets.length} DROPS`);
+              }
 
-          const specsHtml = [
-            ...specs.map((s) => `<span class="mission-spec-pill">${escapeHtml(s)}</span>`),
-            policeCount > 0 ? `<span class="mission-spec-pill is-police">${policeCount} NCPD</span>` : '',
-          ].join('');
+              const specsHtml = [
+                ...specs.map((s) => `<span class="mission-spec-pill">${escapeHtml(s)}</span>`),
+                policeCount > 0
+                  ? `<span class="mission-spec-pill is-police">${policeCount} NCPD</span>`
+                  : '',
+              ].join('');
 
-          const bestHtml = m.bestTime
-            ? `<span class="mission-best">BEST ${fmtTime(m.bestTime)}</span>`
-            : `<span class="mono" style="color:var(--text-dim)">${m.timeLimit}s LIMIT</span>`;
+              const bestHtml = m.bestTime
+                ? `<span class="mission-best">BEST ${fmtTime(m.bestTime)}</span>`
+                : `<span class="mono" style="color:var(--text-dim)">${m.timeLimit}s LIMIT</span>`;
 
-          const actionBtn = m.unlocked
-            ? `<button type="button" class="btn btn-primary btn-sm" data-action="start-mission" data-mission-id="${escapeHtml(m.id)}">
+              const actionBtn = m.unlocked
+                ? `<button type="button" class="btn btn-primary btn-sm" data-action="start-mission" data-mission-id="${escapeHtml(m.id)}">
                 ${m.completed ? 'REPLAY CONTRACT' : 'LAUNCH MISSION'}
               </button>`
-            : `<button type="button" class="btn btn-sm" disabled>
+                : `<button type="button" class="btn btn-sm" disabled>
                 LOCKED · ${m.repRequired} REP
               </button>`;
 
-          return `
+              return `
             <article class="mission-item ${lockedClass} ${doneClass}">
               <div>
                 <div class="mission-item-top">
@@ -788,8 +811,9 @@ export class MenuManager {
               </div>
             </article>
           `;
-        }).join('')
-      : `<div class="glass-panel" style="grid-column:1/-1;padding:28px;text-align:center;color:var(--text-muted)">
+            })
+            .join('')
+        : `<div class="glass-panel" style="grid-column:1/-1;padding:28px;text-align:center;color:var(--text-muted)">
           No contracts match the selected filter.
         </div>`;
 
@@ -1122,10 +1146,11 @@ export class MenuManager {
     const label = COLOR_SLOT_LABELS[slot] || slot.toUpperCase();
     const isPreset = swatches.includes(currentInt);
 
-    const swatchesHtml = swatches.map((swatchInt) => {
-      const swatchHex = intToHex(swatchInt);
-      const active = swatchInt === currentInt;
-      return `
+    const swatchesHtml = swatches
+      .map((swatchInt) => {
+        const swatchHex = intToHex(swatchInt);
+        const active = swatchInt === currentInt;
+        return `
         <button
           type="button"
           class="paint-swatch-btn ${active ? 'active' : ''}"
@@ -1138,7 +1163,8 @@ export class MenuManager {
           title="${swatchHex.toUpperCase()}"
         ></button>
       `;
-    }).join('');
+      })
+      .join('');
 
     return `
       <div class="paint-group">
@@ -1169,9 +1195,10 @@ export class MenuManager {
       const snap = this._state.getSnapshot();
       const check = this._state.canBuyCar(carId);
       const repNeeded = Math.max(0, spec.repRequired - snap.reputation);
-      const repNote = repNeeded > 0
-        ? `Earn ${fmtNumber(repNeeded)} more REP (${spec.repRequired} REP required)`
-        : `Unlock requirement met (${spec.repRequired} REP)`;
+      const repNote =
+        repNeeded > 0
+          ? `Earn ${fmtNumber(repNeeded)} more REP (${spec.repRequired} REP required)`
+          : `Unlock requirement met (${spec.repRequired} REP)`;
 
       return `
         <div class="garage-tab-panel" role="tabpanel" id="garage-tabpanel-paint" aria-labelledby="garage-tab-paint">
@@ -1286,8 +1313,9 @@ export class MenuManager {
     const upgradesHtml = UPGRADE_STATS.map((stat) => {
       const lvl = up[stat] ?? 0;
       const check = this._state.canUpgrade(carId, stat);
-      const pips = Array.from({ length: UPGRADE_MAX_LEVEL }, (_, idx) =>
-        `<span class="pip ${idx < lvl ? 'filled' : ''}"></span>`
+      const pips = Array.from(
+        { length: UPGRADE_MAX_LEVEL },
+        (_, idx) => `<span class="pip ${idx < lvl ? 'filled' : ''}"></span>`
       ).join('');
 
       let btnText = 'MAXED';
@@ -1330,9 +1358,7 @@ export class MenuManager {
   _renderGarage() {
     const prevPanel = this._container.querySelector('.garage-panel');
     const preserveScroll =
-      prevPanel && prevPanel.dataset.garageCarId === this._garageCarId
-        ? prevPanel.scrollTop
-        : 0;
+      prevPanel && prevPanel.dataset.garageCarId === this._garageCarId ? prevPanel.scrollTop : 0;
 
     const snap = this._state.getSnapshot();
     const carId = isValidCarId(this._garageCarId) ? this._garageCarId : 'specter';
@@ -1361,7 +1387,11 @@ export class MenuManager {
             : `${fmtNumber(c.price)} CR`;
 
       const stateClass = isEq ? 'is-equipped' : isOwned ? 'is-owned' : 'is-locked';
-      const ariaState = isEq ? 'Equipped' : isOwned ? 'Owned' : `Locked, ${c.repRequired} REP, ${fmtNumber(c.price)} CR`;
+      const ariaState = isEq
+        ? 'Equipped'
+        : isOwned
+          ? 'Owned'
+          : `Locked, ${c.repRequired} REP, ${fmtNumber(c.price)} CR`;
 
       return `
         <button
@@ -1395,11 +1425,12 @@ export class MenuManager {
     const primaryBtnHtml = this._buildGaragePrimaryButtonHtml(carId, spec, owned, equipped);
 
     const statRows = this._getGarageStatRowsData(carId, this._hoverUpgradeStat);
-    const statsHtml = statRows.map((r) => {
-      const bonusPct = Math.max(0, (r.previewDelta > 0 ? r.nextPct : r.currPct) - r.basePct);
-      const deltaNum = r.previewDelta > 0 ? r.previewDelta : r.installedDelta;
-      const deltaText = deltaNum > 0 ? `+${deltaNum}` : '—';
-      return `
+    const statsHtml = statRows
+      .map((r) => {
+        const bonusPct = Math.max(0, (r.previewDelta > 0 ? r.nextPct : r.currPct) - r.basePct);
+        const deltaNum = r.previewDelta > 0 ? r.previewDelta : r.installedDelta;
+        const deltaText = deltaNum > 0 ? `+${deltaNum}` : '—';
+        return `
         <div class="stat-bar-row">
           <span class="stat-bar-label">${escapeHtml(r.label)}</span>
           <div class="stat-bar-track">
@@ -1410,11 +1441,13 @@ export class MenuManager {
           <span class="stat-bar-delta ${deltaNum > 0 ? '' : 'is-empty'}" data-stat-delta="${r.key}">${deltaText}</span>
         </div>
       `;
-    }).join('');
+      })
+      .join('');
 
-    const subTabContentHtml = this._garageTab === 'paint'
-      ? this._buildPaintShopHtml(carId, spec, owned)
-      : this._buildUpgradesTabHtml(carId, owned, up);
+    const subTabContentHtml =
+      this._garageTab === 'paint'
+        ? this._buildPaintShopHtml(carId, spec, owned)
+        : this._buildUpgradesTabHtml(carId, owned, up);
 
     this._container.innerHTML = `
       <div class="menu-overlay garage-screen">
@@ -1544,14 +1577,16 @@ export class MenuManager {
     const nextQuality = quality === 'high' ? 'medium' : 'high';
     const timeMeta = this._getActiveTimeMeta();
 
-    const timeModeBtns = TIME_MODES.map((m) => `
+    const timeModeBtns = TIME_MODES.map(
+      (m) => `
       <button
         type="button"
         class="time-seg-btn ${timeMeta.mode === m ? 'active' : ''}"
         data-action="set-time-mode"
         data-mode="${m}"
       >${m.toUpperCase()}</button>
-    `).join('');
+    `
+    ).join('');
 
     this._container.innerHTML = `
       <div class="menu-overlay with-scrim">
@@ -1617,14 +1652,15 @@ export class MenuManager {
       }
     }
 
-    const driftMetricHtml = mission.type === 'drift' && typeof d.driftScore === 'number'
-      ? `
+    const driftMetricHtml =
+      mission.type === 'drift' && typeof d.driftScore === 'number'
+        ? `
         <div class="result-metric" style="grid-column: 1 / -1">
           <span class="result-metric-label">DRIFT SCORE ACHIEVED</span>
           <span class="result-metric-val" style="color:var(--magenta)">${fmtNumber(d.driftScore)} PT</span>
         </div>
       `
-      : '';
+        : '';
 
     const metricsHtml = success
       ? `
@@ -1688,11 +1724,14 @@ export class MenuManager {
     const fine = Math.max(0, Math.round(d.fine ?? 0));
     const snap = this._state.getSnapshot();
 
-    const starsHtml = Array.from({ length: 5 }, (_, idx) => `
+    const starsHtml = Array.from(
+      { length: 5 },
+      (_, idx) => `
       <span class="mw-star ${idx < level ? 'is-active' : ''}">
         ${HEAT_CHEVRON_SVG}
       </span>
-    `).join('');
+    `
+    ).join('');
 
     this._container.innerHTML = `
       <div class="menu-overlay busted-overlay" role="dialog" aria-modal="true" aria-labelledby="busted-title">

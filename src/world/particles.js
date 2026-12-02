@@ -243,7 +243,7 @@ export class ParticleSystem {
         0.55 * clamped,
         2.15 * clamped,
         0.34 * Math.min(1.2, clamped),
-        0.5,   // gentle upward drift
+        0.5, // gentle upward drift
         2.4,
         0
       );
@@ -282,9 +282,9 @@ export class ParticleSystem {
   emitNitroFlame(position, forward = null, intensity = 1) {
     if (!position) return;
     const clamped = Math.max(0.2, Math.min(2.0, intensity));
-    const fx = forward ? (forward.x || 0) : 0;
-    const fy = forward ? (forward.y || 0) : 0;
-    const fz = forward ? (forward.z || -1) : -1;
+    const fx = forward ? forward.x || 0 : 0;
+    const fy = forward ? forward.y || 0 : 0;
+    const fz = forward ? forward.z || -1 : -1;
     const py = position.y ?? 0.35;
 
     const count = clamped > 0.8 ? 3 : 2;
@@ -294,9 +294,9 @@ export class ParticleSystem {
       const isCore = i === 0;
       const isMagenta = !isCore && Math.random() < 0.45;
 
-      const r = isCore ? 0.55 : (isMagenta ? 1.0 : 0.0);
-      const g = isCore ? 0.96 : (isMagenta ? 0.18 : 0.92);
-      const b = isCore ? 1.0 : (isMagenta ? 0.65 : 1.0);
+      const r = isCore ? 0.55 : isMagenta ? 1.0 : 0.0;
+      const g = isCore ? 0.96 : isMagenta ? 0.18 : 0.92;
+      const b = isCore ? 1.0 : isMagenta ? 0.65 : 1.0;
 
       this._spawn(
         position.x + (Math.random() - 0.5) * 0.16,
@@ -305,7 +305,9 @@ export class ParticleSystem {
         -fx * jetSpeed + (Math.random() - 0.5) * spread,
         -fy * jetSpeed + (Math.random() - 0.3) * 0.8,
         -fz * jetSpeed + (Math.random() - 0.5) * spread,
-        r, g, b,
+        r,
+        g,
+        b,
         0.16 + Math.random() * 0.15,
         (isCore ? 0.65 : 0.52) * clamped,
         0.12,
@@ -325,9 +327,9 @@ export class ParticleSystem {
    */
   emitSparks(position, normal = null, count = 12) {
     if (!position) return;
-    const nx = normal ? (normal.x || 0) : 0;
-    const ny = normal ? (normal.y || 0.35) : 0.35;
-    const nz = normal ? (normal.z || 0) : 0;
+    const nx = normal ? normal.x || 0 : 0;
+    const ny = normal ? normal.y || 0.35 : 0.35;
+    const nz = normal ? normal.z || 0 : 0;
     const py = position.y ?? 0.55;
 
     for (let i = 0; i < count; i++) {
@@ -343,10 +345,12 @@ export class ParticleSystem {
         position.x + (Math.random() - 0.5) * 0.25,
         py + (Math.random() - 0.5) * 0.2,
         position.z + (Math.random() - 0.5) * 0.25,
-        sx, sy, sz,
+        sx,
+        sy,
+        sz,
         electricCyan ? 0.2 : 1.0,
-        hotWhite ? 0.96 : (electricCyan ? 0.94 : 0.68),
-        hotWhite ? 0.85 : (electricCyan ? 1.0 : 0.14),
+        hotWhite ? 0.96 : electricCyan ? 0.94 : 0.68,
+        hotWhite ? 0.85 : electricCyan ? 1.0 : 0.14,
         0.28 + Math.random() * 0.35,
         0.32 + Math.random() * 0.18,
         0.04,
@@ -386,7 +390,9 @@ export class ParticleSystem {
         Math.cos(angle) * radialSpeed,
         upSpeed,
         Math.sin(angle) * radialSpeed,
-        r, g, b,
+        r,
+        g,
+        b,
         0.48 + Math.random() * 0.45,
         0.58 + Math.random() * 0.32,
         0.08,
@@ -499,7 +505,7 @@ export class ParticleSystem {
    */
   setNightFactor(nightFactor) {
     const nf = Math.max(0, Math.min(1, Number.isFinite(nightFactor) ? nightFactor : 1));
-    this._rainMat.opacity = 0.02 + 0.20 * nf;
+    this._rainMat.opacity = 0.02 + 0.2 * nf;
     this._rainLines.visible = nf > 0.04;
   }
 

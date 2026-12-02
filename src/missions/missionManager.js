@@ -21,11 +21,10 @@ export const MISSIONS = Object.freeze([
     rewardRep: 60,
     timeLimit: 44,
     preferredTime: 23.0,
-    description: 'Blast across downtown avenues and deliver the encrypted drive before the signal window closes.',
+    description:
+      'Blast across downtown avenues and deliver the encrypted drive before the signal window closes.',
     startPoint: Object.freeze({ x: 0, y: 0, z: 120, heading: 0 }),
-    targets: Object.freeze([
-      Object.freeze({ x: 120, z: -120, radius: 11, label: 'Drop Zone' }),
-    ]),
+    targets: Object.freeze([Object.freeze({ x: 120, z: -120, radius: 11, label: 'Drop Zone' })]),
     patrolCount: 0,
   }),
   Object.freeze({
@@ -40,7 +39,8 @@ export const MISSIONS = Object.freeze([
     rewardRep: 85,
     timeLimit: 72,
     preferredTime: null,
-    description: 'Thread 8 sequential high-speed gates through the glowing midtown grid without losing momentum.',
+    description:
+      'Thread 8 sequential high-speed gates through the glowing midtown grid without losing momentum.',
     startPoint: Object.freeze({ x: -60, y: 0, z: 120, heading: 0 }),
     targets: Object.freeze([
       Object.freeze({ x: -60, z: 0, radius: 11 }),
@@ -66,7 +66,8 @@ export const MISSIONS = Object.freeze([
     rewardRep: 115,
     timeLimit: 88,
     preferredTime: null,
-    description: 'Locate and recover 5 scattered holographic data cores across the city in any order.',
+    description:
+      'Locate and recover 5 scattered holographic data cores across the city in any order.',
     startPoint: Object.freeze({ x: 0, y: 0, z: 60, heading: 0 }),
     targets: Object.freeze([
       Object.freeze({ x: -120, z: 60, radius: 10 }),
@@ -91,7 +92,8 @@ export const MISSIONS = Object.freeze([
     preferredTime: null,
     escapeDistance: 85,
     escapeHoldTime: 8,
-    description: '3 AI police interceptors have locked onto your transponders. Hold >85m separation for 8s or survive 45s.',
+    description:
+      '3 AI police interceptors have locked onto your transponders. Hold >85m separation for 8s or survive 45s.',
     startPoint: Object.freeze({ x: 0, y: 0, z: 0, heading: 0 }),
     targets: Object.freeze([]),
     patrolCount: 3,
@@ -108,7 +110,8 @@ export const MISSIONS = Object.freeze([
     rewardRep: 185,
     timeLimit: 108,
     preferredTime: null,
-    description: 'Full-throttle 12-checkpoint street circuit spanning the outer neon ring and downtown core.',
+    description:
+      'Full-throttle 12-checkpoint street circuit spanning the outer neon ring and downtown core.',
     startPoint: Object.freeze({ x: -180, y: 0, z: 120, heading: 0 }),
     targets: Object.freeze([
       Object.freeze({ x: -180, z: 0, radius: 11 }),
@@ -138,7 +141,8 @@ export const MISSIONS = Object.freeze([
     rewardRep: 250,
     timeLimit: 115,
     preferredTime: 23.5,
-    description: 'Snatch 3 black-box caches while pursued by 4 NCPD interceptors, then blast into the southern extraction zone.',
+    description:
+      'Snatch 3 black-box caches while pursued by 4 NCPD interceptors, then blast into the southern extraction zone.',
     startPoint: Object.freeze({ x: -120, y: 0, z: 120, heading: 0 }),
     targets: Object.freeze([
       Object.freeze({ x: -120, z: -120, radius: 10 }),
@@ -161,7 +165,8 @@ export const MISSIONS = Object.freeze([
     timeLimit: 75,
     preferredTime: 18.4,
     targetDriftScore: 2500,
-    description: 'Link high-angle drifts across the sunset avenues and bank 2,500 drift points before dusk settles.',
+    description:
+      'Link high-angle drifts across the sunset avenues and bank 2,500 drift points before dusk settles.',
     startPoint: Object.freeze({ x: 0, y: 0, z: 120, heading: 0 }),
     targets: Object.freeze([]),
     policeCount: 0,
@@ -178,7 +183,8 @@ export const MISSIONS = Object.freeze([
     rewardRep: 260,
     timeLimit: 54,
     preferredTime: 13.0,
-    description: 'High-noon priority courier run: hit two consecutive downtown drop-off zones under an aggressive clock.',
+    description:
+      'High-noon priority courier run: hit two consecutive downtown drop-off zones under an aggressive clock.',
     startPoint: Object.freeze({ x: -120, y: 0, z: 180, heading: 0 }),
     targets: Object.freeze([
       Object.freeze({ x: -60, z: -120, radius: 11, label: 'Midtown Tech Hub' }),
@@ -198,7 +204,8 @@ export const MISSIONS = Object.freeze([
     rewardRep: 320,
     timeLimit: 72,
     preferredTime: 22.0,
-    description: 'Thread 8 high-speed perimeter gates at midnight throttle while 2 NCPD interceptors attempt to box you in.',
+    description:
+      'Thread 8 high-speed perimeter gates at midnight throttle while 2 NCPD interceptors attempt to box you in.',
     startPoint: Object.freeze({ x: -180, y: 0, z: 180, heading: 0 }),
     targets: Object.freeze([
       Object.freeze({ x: -180, z: 0, radius: 11 }),
@@ -224,7 +231,8 @@ export const MISSIONS = Object.freeze([
     rewardRep: 400,
     timeLimit: 85,
     preferredTime: 5.8,
-    description: 'Sweep all four city quadrants at first light to recover 4 encrypted data cores with 3 NCPD units on your tail.',
+    description:
+      'Sweep all four city quadrants at first light to recover 4 encrypted data cores with 3 NCPD units on your tail.',
     startPoint: Object.freeze({ x: 0, y: 0, z: 0, heading: 0 }),
     targets: Object.freeze([
       Object.freeze({ x: -120, z: -120, radius: 10 }),
@@ -503,7 +511,10 @@ export class MissionManager {
             this._driftBonusAccum += payload.scoreDelta;
             if (this._active.mission.type === 'drift') {
               const target = this._active.mission.targetDriftScore || 2500;
-              this._active.driftScore = Math.min(target, (this._active.driftScore || 0) + payload.scoreDelta);
+              this._active.driftScore = Math.min(
+                target,
+                (this._active.driftScore || 0) + payload.scoreDelta
+              );
             }
           }
         })
@@ -519,7 +530,9 @@ export class MissionManager {
    * Returns all missions enriched with player progression state.
    */
   getMissions() {
-    const snap = this._state ? this._state.getSnapshot() : { reputation: 0, completedMissions: [], bestTimes: {} };
+    const snap = this._state
+      ? this._state.getSnapshot()
+      : { reputation: 0, completedMissions: [], bestTimes: {} };
     return MISSIONS.map((m) => ({
       ...m,
       unlocked: snap.reputation >= m.repRequired,
@@ -629,7 +642,8 @@ export class MissionManager {
       const isFinal = isMulti && idx === targets.length - 1;
       const t = targets[idx];
       const color = isFinal ? P.lime : P.cyan;
-      const radius = runtime.mission.type === 'delivery' ? (isFinal ? 7.2 : 6.5) : (isFinal ? 7.2 : 6.0);
+      const radius =
+        runtime.mission.type === 'delivery' ? (isFinal ? 7.2 : 6.5) : isFinal ? 7.2 : 6.0;
       const beacon = createBeaconVisual(color, radius, 44);
       beacon.position.set(t.x, 0, t.z);
       this._markerRoot.add(beacon);
@@ -844,9 +858,10 @@ export class MissionManager {
               missionId: m.id,
               current: collectedCount,
               total: r.pickups.length + 1,
-              label: collectedCount >= r.pickups.length
-                ? 'ALL CACHES SECURED — REACH EXTRACTION!'
-                : `CACHE ${collectedCount}/${r.pickups.length}`,
+              label:
+                collectedCount >= r.pickups.length
+                  ? 'ALL CACHES SECURED — REACH EXTRACTION!'
+                  : `CACHE ${collectedCount}/${r.pickups.length}`,
               x: pk.x,
               z: pk.z,
             });
@@ -1010,7 +1025,8 @@ export class MissionManager {
     const elapsedTime = Number(r.elapsedTime.toFixed(2));
     const timeBonus = Math.round(r.timeRemaining * 4);
     const driftBonus = Math.min(400, Math.floor(this._driftBonusAccum / 30));
-    const driftScore = m.type === 'drift' ? Math.round(r.driftScore || 0) : Math.round(this._driftBonusAccum);
+    const driftScore =
+      m.type === 'drift' ? Math.round(r.driftScore || 0) : Math.round(this._driftBonusAccum);
     const creditsEarned = m.rewardCredits + timeBonus + driftBonus;
     const repEarned = m.rewardRep;
 
@@ -1089,7 +1105,8 @@ export class MissionManager {
     if (m.type === 'delivery') {
       const cur = m.targets[r.currentIndex];
       const nxt = m.targets[r.currentIndex + 1];
-      const stageSuffix = m.targets.length > 1 ? ` (${r.currentIndex + 1}/${m.targets.length})` : '';
+      const stageSuffix =
+        m.targets.length > 1 ? ` (${r.currentIndex + 1}/${m.targets.length})` : '';
       objectiveText = cur?.label
         ? `Deliver to ${cur.label}${stageSuffix}`
         : `Deliver package to Drop Zone${stageSuffix}`;
@@ -1123,9 +1140,10 @@ export class MissionManager {
     } else if (m.type === 'escape') {
       const holdTime = m.escapeHoldTime || 8;
       escapeProgress = Math.max(0, Math.min(1, r.escapeTimer / holdTime));
-      objectiveText = r.nearestPoliceDist >= (m.escapeDistance || 85)
-        ? 'Evading! Hold distance to lose Heat'
-        : 'Outrun NCPD interceptors (>85m)';
+      objectiveText =
+        r.nearestPoliceDist >= (m.escapeDistance || 85)
+          ? 'Evading! Hold distance to lose Heat'
+          : 'Outrun NCPD interceptors (>85m)';
       progressCurrent = Math.round(escapeProgress * 100);
       progressTotal = 100;
       progressRatio = escapeProgress;

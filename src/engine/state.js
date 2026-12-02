@@ -33,13 +33,14 @@ export const CAR_SPECS = Object.freeze({
     id: 'specter',
     name: 'SPECTER GT-7',
     tagline: 'Balanced Street Runner',
-    description: 'Nimble neon-trimmed street coupe built for tight downtown corners and clean drifts.',
+    description:
+      'Nimble neon-trimmed street coupe built for tight downtown corners and clean drifts.',
     price: 0,
     repRequired: 0,
     bodyColor: 0x141b2d,
     accentColor: 0x00f0ff,
     // Physics base specs (units in m/s and game-tuned scalars)
-    maxSpeed: 48,        // ~173 km/h base
+    maxSpeed: 48, // ~173 km/h base
     acceleration: 26,
     handling: 1.0,
     nitroCapacity: 100,
@@ -51,12 +52,13 @@ export const CAR_SPECS = Object.freeze({
     id: 'ronin',
     name: 'RONIN K-90',
     tagline: 'Drift & Pursuit Bruiser',
-    description: 'Reinforced widebody interceptor with razor-sharp drift angle control and heavy chassis.',
+    description:
+      'Reinforced widebody interceptor with razor-sharp drift angle control and heavy chassis.',
     price: 1200,
     repRequired: 100,
     bodyColor: 0x1e1326,
     accentColor: 0xff2a85,
-    maxSpeed: 54,        // ~194 km/h base
+    maxSpeed: 54, // ~194 km/h base
     acceleration: 30,
     handling: 1.14,
     nitroCapacity: 115,
@@ -68,12 +70,13 @@ export const CAR_SPECS = Object.freeze({
     id: 'valkyrie',
     name: 'VALKYRIE X-01',
     tagline: 'Apex Cyber Hypercar',
-    description: 'Low-slung wedge hypercar engineered for blistering top speed and sustained overdrive.',
+    description:
+      'Low-slung wedge hypercar engineered for blistering top speed and sustained overdrive.',
     price: 2600,
     repRequired: 250,
     bodyColor: 0x101824,
     accentColor: 0xffb800,
-    maxSpeed: 62,        // ~223 km/h base
+    maxSpeed: 62, // ~223 km/h base
     acceleration: 35,
     handling: 1.2,
     nitroCapacity: 135,
@@ -85,12 +88,13 @@ export const CAR_SPECS = Object.freeze({
     id: 'kitsune',
     name: 'KITSUNE R-3',
     tagline: 'Featherweight Drift Hatch',
-    description: 'Short-wheelbase JDM hot hatch with a screaming rotary and an eager, playful tail.',
+    description:
+      'Short-wheelbase JDM hot hatch with a screaming rotary and an eager, playful tail.',
     price: 800,
     repRequired: 50,
     bodyColor: 0xf2f4f8,
     accentColor: 0xff2a85,
-    maxSpeed: 50,        // ~180 km/h base
+    maxSpeed: 50, // ~180 km/h base
     acceleration: 29,
     handling: 1.18,
     nitroCapacity: 105,
@@ -102,12 +106,13 @@ export const CAR_SPECS = Object.freeze({
     id: 'brute',
     name: 'BRUTE V8 HELLCAT',
     tagline: 'Supercharged Muscle Ram',
-    description: 'Long-hood American muscle with brutal low-end torque and a chassis made for trading paint with cops.',
+    description:
+      'Long-hood American muscle with brutal low-end torque and a chassis made for trading paint with cops.',
     price: 1800,
     repRequired: 150,
     bodyColor: 0x8a0f14,
     accentColor: 0xffb800,
-    maxSpeed: 57,        // ~205 km/h base
+    maxSpeed: 57, // ~205 km/h base
     acceleration: 33,
     handling: 0.98,
     nitroCapacity: 125,
@@ -119,12 +124,13 @@ export const CAR_SPECS = Object.freeze({
     id: 'apex',
     name: 'APEX LM-Ω',
     tagline: 'Le Mans Prototype for the Street',
-    description: 'Road-legal endurance prototype with huge aero, ground-effect grip and a hybrid overdrive core.',
+    description:
+      'Road-legal endurance prototype with huge aero, ground-effect grip and a hybrid overdrive core.',
     price: 4200,
     repRequired: 450,
     bodyColor: 0x0a0d14,
     accentColor: 0x39ff14,
-    maxSpeed: 68,        // ~245 km/h base
+    maxSpeed: 68, // ~245 km/h base
     acceleration: 38,
     handling: 1.3,
     nitroCapacity: 145,
@@ -145,8 +151,8 @@ export const LIVERIES = Object.freeze(['none', 'stripes', 'racing', 'split', 'ca
 /** Curated swatches for the garage paint shop (numbers are 0xRRGGBB). */
 export const PAINT_SWATCHES = Object.freeze({
   body: Object.freeze([
-    0x141b2d, 0x0a0d14, 0xf2f4f8, 0x8a8f99, 0x8a0f14, 0xd7261e, 0xff6a00, 0xffb800,
-    0x39ff14, 0x0f6b3a, 0x00b7c7, 0x1e4dd8, 0x15204f, 0x6a1fd1, 0xff2a85, 0x3b2a1e,
+    0x141b2d, 0x0a0d14, 0xf2f4f8, 0x8a8f99, 0x8a0f14, 0xd7261e, 0xff6a00, 0xffb800, 0x39ff14,
+    0x0f6b3a, 0x00b7c7, 0x1e4dd8, 0x15204f, 0x6a1fd1, 0xff2a85, 0x3b2a1e,
   ]),
   accent: Object.freeze([
     0x00f0ff, 0xff2a85, 0xffb800, 0x39ff14, 0x9b4dff, 0xff1e42, 0x1e90ff, 0xffffff,
@@ -197,17 +203,17 @@ export const UPGRADE_MAX_LEVEL = 3;
 export const UPGRADE_STATS = Object.freeze(['engine', 'handling', 'nitro', 'armor']);
 
 export const UPGRADE_COSTS = Object.freeze({
-  engine:   Object.freeze([400, 850, 1500]),
+  engine: Object.freeze([400, 850, 1500]),
   handling: Object.freeze([350, 750, 1350]),
-  nitro:    Object.freeze([350, 800, 1400]),
-  armor:    Object.freeze([300, 700, 1250]),
+  nitro: Object.freeze([350, 800, 1400]),
+  armor: Object.freeze([300, 700, 1250]),
 });
 
 export const UPGRADE_LABELS = Object.freeze({
-  engine:   'Twin-Pulse Engine',
+  engine: 'Twin-Pulse Engine',
   handling: 'Active Aero & Grip',
-  nitro:    'Cryo-Nitro Cell',
-  armor:    'Carbon Chassis',
+  nitro: 'Cryo-Nitro Cell',
+  armor: 'Carbon Chassis',
 });
 
 export const TIME_MODES = Object.freeze(['auto', 'day', 'sunset', 'night']);
@@ -278,16 +284,12 @@ function sanitizeLoadedState(raw) {
   if (!raw || typeof raw !== 'object') return def;
 
   const ownedSet = new Set(
-    Array.isArray(raw.ownedCars)
-      ? raw.ownedCars.filter((id) => isValidCarId(id))
-      : []
+    Array.isArray(raw.ownedCars) ? raw.ownedCars.filter((id) => isValidCarId(id)) : []
   );
   ownedSet.add('specter');
 
   const selectedCar =
-    isValidCarId(raw.selectedCar) && ownedSet.has(raw.selectedCar)
-      ? raw.selectedCar
-      : 'specter';
+    isValidCarId(raw.selectedCar) && ownedSet.has(raw.selectedCar) ? raw.selectedCar : 'specter';
 
   const upgrades = createDefaultUpgrades();
   if (raw.upgrades && typeof raw.upgrades === 'object') {
@@ -302,7 +304,8 @@ function sanitizeLoadedState(raw) {
   }
 
   const customization = {};
-  const rawCustom = raw.customization && typeof raw.customization === 'object' ? raw.customization : {};
+  const rawCustom =
+    raw.customization && typeof raw.customization === 'object' ? raw.customization : {};
   for (const id of CAR_IDS) customization[id] = sanitizeCustomization(id, rawCustom[id]);
 
   const completedMissions = Array.isArray(raw.completedMissions)
@@ -327,9 +330,7 @@ function sanitizeLoadedState(raw) {
   const validCam = ['chase', 'hood', 'cinematic'].includes(rawSettings.cameraMode)
     ? rawSettings.cameraMode
     : 'chase';
-  const validTimeMode = TIME_MODES.includes(rawSettings.timeMode)
-    ? rawSettings.timeMode
-    : 'auto';
+  const validTimeMode = TIME_MODES.includes(rawSettings.timeMode) ? rawSettings.timeMode : 'auto';
   const masterVolume =
     typeof rawSettings.masterVolume === 'number' && Number.isFinite(rawSettings.masterVolume)
       ? Math.max(0, Math.min(1, rawSettings.masterVolume))
@@ -355,7 +356,9 @@ function sanitizeLoadedState(raw) {
     },
     stats: {
       totalDriftScore: clampInt(rawStats.totalDriftScore, 0, 99999999, 0),
-      totalDistance: Number.isFinite(rawStats.totalDistance) ? Math.max(0, rawStats.totalDistance) : 0,
+      totalDistance: Number.isFinite(rawStats.totalDistance)
+        ? Math.max(0, rawStats.totalDistance)
+        : 0,
       missionsCompleted: clampInt(rawStats.missionsCompleted, 0, 999999, completedMissions.length),
       timesBusted: clampInt(rawStats.timesBusted, 0, 999999, 0),
       pursuitsEvaded: clampInt(rawStats.pursuitsEvaded, 0, 999999, 0),
@@ -562,7 +565,8 @@ export class GameState {
   }
 
   canUpgrade(carId, stat) {
-    if (!isValidCarId(carId) || !this.isCarOwned(carId)) return { ok: false, reason: 'Vehicle not owned' };
+    if (!isValidCarId(carId) || !this.isCarOwned(carId))
+      return { ok: false, reason: 'Vehicle not owned' };
     if (!UPGRADE_STATS.includes(stat)) return { ok: false, reason: 'Invalid upgrade' };
     const cost = this.getUpgradeCost(carId, stat);
     if (cost === null) return { ok: false, reason: 'Max level' };
@@ -608,7 +612,9 @@ export class GameState {
       this.data.completedMissions.push(missionId);
     }
     this.data.stats.missionsCompleted += 1;
-    const prevBest = Object.hasOwn(this.data.bestTimes, missionId) ? this.data.bestTimes[missionId] : undefined;
+    const prevBest = Object.hasOwn(this.data.bestTimes, missionId)
+      ? this.data.bestTimes[missionId]
+      : undefined;
     let isNewBest = false;
     if (typeof elapsedTime === 'number' && Number.isFinite(elapsedTime) && elapsedTime > 0) {
       if (prevBest === undefined || elapsedTime < prevBest) {
@@ -628,13 +634,23 @@ export class GameState {
     if (!partial || typeof partial !== 'object') return;
     const s = this.data.settings;
     if (Object.hasOwn(partial, 'muted')) s.muted = Boolean(partial.muted);
-    if (Object.hasOwn(partial, 'masterVolume') && typeof partial.masterVolume === 'number' && Number.isFinite(partial.masterVolume)) {
+    if (
+      Object.hasOwn(partial, 'masterVolume') &&
+      typeof partial.masterVolume === 'number' &&
+      Number.isFinite(partial.masterVolume)
+    ) {
       s.masterVolume = Math.max(0, Math.min(1, partial.masterVolume));
     }
-    if (Object.hasOwn(partial, 'quality') && (partial.quality === 'high' || partial.quality === 'medium')) {
+    if (
+      Object.hasOwn(partial, 'quality') &&
+      (partial.quality === 'high' || partial.quality === 'medium')
+    ) {
       s.quality = partial.quality;
     }
-    if (Object.hasOwn(partial, 'cameraMode') && ['chase', 'hood', 'cinematic'].includes(partial.cameraMode)) {
+    if (
+      Object.hasOwn(partial, 'cameraMode') &&
+      ['chase', 'hood', 'cinematic'].includes(partial.cameraMode)
+    ) {
       s.cameraMode = partial.cameraMode;
     }
     if (Object.hasOwn(partial, 'timeMode') && TIME_MODES.includes(partial.timeMode)) {

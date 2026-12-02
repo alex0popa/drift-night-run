@@ -149,13 +149,22 @@ export class RoadblockManager {
     }
 
     // Ongoing punctured-tire subtle drag after hitting a spike strip
-    if (this._spikeDragTimer > 0 && playerState && playerVehicle && typeof playerVehicle.applyImpulse === 'function') {
+    if (
+      this._spikeDragTimer > 0 &&
+      playerState &&
+      playerVehicle &&
+      typeof playerVehicle.applyImpulse === 'function'
+    ) {
       this._spikeDragTimer = Math.max(0, this._spikeDragTimer - dt);
       const spd = Math.hypot(playerState.vx || 0, playerState.vz || 0);
       if (spd > 6) {
         // Gentle sub-2.5 impulse magnitude so it slows car without re-triggering collision SFX
         const drag = Math.min(2.1, spd * 1.15 * dt);
-        playerVehicle.applyImpulse((-playerState.vx / spd) * drag, (-playerState.vz / spd) * drag, 0);
+        playerVehicle.applyImpulse(
+          (-playerState.vx / spd) * drag,
+          (-playerState.vz / spd) * drag,
+          0
+        );
       }
     }
 
@@ -212,7 +221,7 @@ export class RoadblockManager {
       this._spawnCooldown -= dt;
       if (this._spawnCooldown <= 0 && this.roadblocks.length < maxRb) {
         const spawned = this._trySpawnAhead(playerState, heatLevel, heatCfg, roadGraph);
-        this._spawnCooldown = spawned ? (heatCfg.roadblockCooldown || 15) : 2.5;
+        this._spawnCooldown = spawned ? heatCfg.roadblockCooldown || 15 : 2.5;
       }
     }
   }
@@ -336,19 +345,13 @@ export class RoadblockManager {
 
     // Car placement across the blocked side of the 16m road
     // Blocked side runs from -gapSide*7.2 across center to -gapSide*1.3
-    const frontLatSlots = [
-      -gapSide * 4.9,
-      -gapSide * 0.3,
-    ];
-    const backLatSlots = [
-      -gapSide * 3.4,
-      -gapSide * 6.0,
-    ];
+    const frontLatSlots = [-gapSide * 4.9, -gapSide * 0.3];
+    const backLatSlots = [-gapSide * 3.4, -gapSide * 6.0];
 
     for (let i = 0; i < carCount; i++) {
       const isBackRow = i >= 2;
       const lat = isBackRow ? backLatSlots[i - 2] : frontLatSlots[i];
-      const along = isBackRow ? 3.8 : (i % 2 === 0 ? 0.35 : -0.35);
+      const along = isBackRow ? 3.8 : i % 2 === 0 ? 0.35 : -0.35;
 
       const wx = cx + ux * along + rx * lat;
       const wz = cz + uz * along + rz * lat;
@@ -419,11 +422,7 @@ export class RoadblockManager {
       for (let k = 0; k < coneOffsets.length; k++) {
         const co = coneOffsets[k];
         const cone = new THREE.Mesh(assets.coneGeo, assets.coneBodyMat);
-        cone.position.set(
-          ux * co.along + rx * co.lat,
-          0.31,
-          uz * co.along + rz * co.lat
-        );
+        cone.position.set(ux * co.along + rx * co.lat, 0.31, uz * co.along + rz * co.lat);
         const band = new THREE.Mesh(assets.coneBandGeo, assets.coneBandMat);
         band.position.y = 0.08;
         cone.add(band);
@@ -602,7 +601,7 @@ export class RoadblockManager {
       const dz = rb.z - z;
       const fwd = dx * fx + dz * fz;
       if (fwd > -2 && fwd < maxRange) {
-        const lat = Math.abs(dx * (-fz) + dz * fx);
+        const lat = Math.abs(dx * -fz + dz * fx);
         if (lat < 10) return rb;
       }
     }

@@ -121,7 +121,8 @@ function bootstrap() {
   function syncTimeOfDay(nightFactor, forceMenuSync = false) {
     if (typeof city.setNightFactor === 'function') city.setNightFactor(nightFactor);
     if (typeof particles.setNightFactor === 'function') particles.setNightFactor(nightFactor);
-    if (typeof playerVehicle.setNightFactor === 'function') playerVehicle.setNightFactor(nightFactor);
+    if (typeof playerVehicle.setNightFactor === 'function')
+      playerVehicle.setNightFactor(nightFactor);
     if (typeof aiTraffic.setNightFactor === 'function') aiTraffic.setNightFactor(nightFactor);
     pedestrians.setNightFactor(nightFactor);
 

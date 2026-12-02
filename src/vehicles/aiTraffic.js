@@ -54,14 +54,24 @@ export class AITrafficManager {
 
     this._roadGraph = new RoadGraph(city);
     this._heat = new HeatSystem(eventBus);
-    this._roadblocks = options.roadblockManager || new RoadblockManager(scene, city, eventBus, {
-      carMeshFactory: this._carMeshFactory,
-    });
+    this._roadblocks =
+      options.roadblockManager ||
+      new RoadblockManager(scene, city, eventBus, {
+        carMeshFactory: this._carMeshFactory,
+      });
 
     // Pre-allocated scratch buffers (zero per-frame heap allocations)
     this._arcTmp = {
-      p0x: 0, p0z: 0, p1x: 0, p1z: 0, p2x: 0, p2z: 0,
-      arcLen: 16, dot: 1, outUx: 0, outUz: -1,
+      p0x: 0,
+      p0z: 0,
+      p1x: 0,
+      p1z: 0,
+      p2x: 0,
+      p2z: 0,
+      arcLen: 16,
+      dot: 1,
+      outUx: 0,
+      outUz: -1,
     };
     this._posTmp = { x: 0, z: 0 };
     this._reanchorTmp = { fromIdx: 0, toIdx: 0, nextIdx: -1, inArc: false, arcT: 0 };
@@ -104,7 +114,9 @@ export class AITrafficManager {
     if (!type || this._heat.inMissionPursuit || !this._heat.freeRoamEnabled) return;
     if (this._heat.status === 'busted') return;
 
-    const fallbackPos = this._lastPlayerPos.valid ? this._lastPlayerPos : this._heat.lastKnownPlayer;
+    const fallbackPos = this._lastPlayerPos.valid
+      ? this._lastPlayerPos
+      : this._heat.lastKnownPlayer;
     const px = typeof payload?.x === 'number' ? payload.x : fallbackPos.x;
     const pz = typeof payload?.z === 'number' ? payload.z : fallbackPos.z;
     const witnessed = this._isLocationWitnessedByPolice(px, pz, 80);
@@ -112,9 +124,9 @@ export class AITrafficManager {
     const prevLevel = this._heat.level;
     const res = this._heat.addInfraction(type, {
       witnessed,
-      playerState: payload?.playerState || (fallbackPos.valid
-        ? { x: px, z: pz, vx: fallbackPos.vx, vz: fallbackPos.vz }
-        : null),
+      playerState:
+        payload?.playerState ||
+        (fallbackPos.valid ? { x: px, z: pz, vx: fallbackPos.vx, vz: fallbackPos.vz } : null),
     });
 
     if (res.startedPursuit || res.escalated) {
@@ -124,7 +136,10 @@ export class AITrafficManager {
 
   getHeatState() {
     let activeCount = 0;
-    const countPursuing = this._heat.status === 'pursuit' || this._heat.status === 'cooldown' || this._heat.inMissionPursuit;
+    const countPursuing =
+      this._heat.status === 'pursuit' ||
+      this._heat.status === 'cooldown' ||
+      this._heat.inMissionPursuit;
     if (countPursuing) {
       for (let i = 0; i < this.police.length; i++) {
         if (!this.police[i].disabled && this.police[i].pursuing) activeCount++;
@@ -325,7 +340,11 @@ export class AITrafficManager {
     car.prevNodeIdx = chosenEdge.fromIdx;
     car.currentNodeIdx = chosenEdge.fromIdx;
     car.targetNodeIdx = chosenEdge.toIdx;
-    car.nextNodeIdx = this._roadGraph.pickNextNeighborIndex(chosenEdge.fromIdx, chosenEdge.toIdx, 0.55);
+    car.nextNodeIdx = this._roadGraph.pickNextNeighborIndex(
+      chosenEdge.fromIdx,
+      chosenEdge.toIdx,
+      0.55
+    );
     car.inArc = false;
     car.arcT = 0;
     car.stunTimer = 0;
@@ -653,7 +672,8 @@ export class AITrafficManager {
     }
 
     // Stuck watchdog progress check (requires 4.0m real displacement so corner oscillation cannot reset timer)
-    const movedSq = (car.x - car.anchorX) * (car.x - car.anchorX) + (car.z - car.anchorZ) * (car.z - car.anchorZ);
+    const movedSq =
+      (car.x - car.anchorX) * (car.x - car.anchorX) + (car.z - car.anchorZ) * (car.z - car.anchorZ);
     if (movedSq >= 16.0) {
       car.anchorX = car.x;
       car.anchorZ = car.z;
@@ -726,7 +746,11 @@ export class AITrafficManager {
     }
 
     if (car.nextNodeIdx < 0) {
-      car.nextNodeIdx = this._roadGraph.pickNextNeighborIndex(car.currentNodeIdx, car.targetNodeIdx, 0.55);
+      car.nextNodeIdx = this._roadGraph.pickNextNeighborIndex(
+        car.currentNodeIdx,
+        car.targetNodeIdx,
+        0.55
+      );
     }
 
     const baseLaneOffset = CITY_CONFIG.LANE_OFFSET;
@@ -766,7 +790,8 @@ export class AITrafficManager {
     let aimZ = laneStartZ + edge.uz * Math.min(edge.len - 4, Math.max(4, s + lookahead));
     let turnSpeedCap = car.cruiseSpeed;
 
-    const hasArc = car.nextNodeIdx >= 0 &&
+    const hasArc =
+      car.nextNodeIdx >= 0 &&
       this._roadGraph.computeIntersectionArc(
         car.currentNodeIdx,
         car.targetNodeIdx,
@@ -791,7 +816,11 @@ export class AITrafficManager {
         car.prevNodeIdx = car.currentNodeIdx;
         car.currentNodeIdx = car.targetNodeIdx;
         car.targetNodeIdx = car.nextNodeIdx;
-        car.nextNodeIdx = this._roadGraph.pickNextNeighborIndex(car.currentNodeIdx, car.targetNodeIdx, 0.55);
+        car.nextNodeIdx = this._roadGraph.pickNextNeighborIndex(
+          car.currentNodeIdx,
+          car.targetNodeIdx,
+          0.55
+        );
         car.inArc = false;
         car.arcT = 0;
 
@@ -929,7 +958,11 @@ export class AITrafficManager {
             const tmp = car.currentNodeIdx;
             car.currentNodeIdx = car.targetNodeIdx;
             car.targetNodeIdx = tmp;
-            car.nextNodeIdx = this._roadGraph.pickNextNeighborIndex(car.currentNodeIdx, car.targetNodeIdx, 0.55);
+            car.nextNodeIdx = this._roadGraph.pickNextNeighborIndex(
+              car.currentNodeIdx,
+              car.targetNodeIdx,
+              0.55
+            );
             car.inArc = false;
             car.recoverTimer = 1.2;
             car.recoverPhase = 0.4;
@@ -1065,16 +1098,17 @@ export class AITrafficManager {
             car.bypassSide = latSigned >= 0 ? -1 : 1;
             continue;
           }
-          const safeSpd = fwd < 5.6
-            ? 0
-            : Math.min(car.cruiseSpeed, Math.max(0, other.speed) + (fwd - 5.6) * 1.15);
+          const safeSpd =
+            fwd < 5.6
+              ? 0
+              : Math.min(car.cruiseSpeed, Math.max(0, other.speed) + (fwd - 5.6) * 1.15);
           if (safeSpd < minSpd) minSpd = safeSpd;
         } else {
           // Crossing or angled vehicle: deterministic right-of-way prevents mutual deadlock
           const orx = -ofz;
           const orz = ofx;
-          const otherFwdToMe = (-odx) * ofx + (-odz) * ofz;
-          const otherLatToMe = Math.abs((-odx) * orx + (-odz) * orz);
+          const otherFwdToMe = -odx * ofx + -odz * ofz;
+          const otherLatToMe = Math.abs(-odx * orx + -odz * orz);
           const mutualSee = otherFwdToMe > 0 && otherLatToMe < 2.9;
 
           if (dist < 4.2) {
@@ -1086,7 +1120,9 @@ export class AITrafficManager {
           } else if (fwd < 10.5 && other.speed > 1.2) {
             if (mutualSee) {
               // Whoever is closer to the intersection point (smaller fwd) or has lower ID keeps right-of-way
-              const iShouldYield = fwd > otherFwdToMe + 0.6 || (Math.abs(fwd - otherFwdToMe) <= 0.6 && car.id > other.id);
+              const iShouldYield =
+                fwd > otherFwdToMe + 0.6 ||
+                (Math.abs(fwd - otherFwdToMe) <= 0.6 && car.id > other.id);
               if (!iShouldYield) continue;
             }
             if (car.yieldTimer > 2.2) {
@@ -1216,9 +1252,7 @@ export class AITrafficManager {
     const pz = playerState?.z ?? 0;
     const pvx = playerState?.vx ?? 0;
     const pvz = playerState?.vz ?? 0;
-    const pSpeedKmh = playerState
-      ? (playerState.speedKmh ?? Math.hypot(pvx, pvz) * 3.6)
-      : 0;
+    const pSpeedKmh = playerState ? (playerState.speedKmh ?? Math.hypot(pvx, pvz) * 3.6) : 0;
     const pfx = playerState?.forward?.x ?? 0;
     const pfz = playerState?.forward?.z ?? -1;
     const prx = -pfz;
@@ -1245,13 +1279,17 @@ export class AITrafficManager {
 
     const playerNodeIdx = playerState ? this._roadGraph.findNearestNodeIndex(px, pz) : -1;
     const searchTargetIdx = this._heat.lastKnownPlayer.valid
-      ? this._roadGraph.findNearestNodeIndex(this._heat.lastKnownPlayer.x, this._heat.lastKnownPlayer.z)
+      ? this._roadGraph.findNearestNodeIndex(
+          this._heat.lastKnownPlayer.x,
+          this._heat.lastKnownPlayer.z
+        )
       : playerNodeIdx;
 
     for (let i = this.police.length - 1; i >= 0; i--) {
       const cop = this.police[i];
       if (cop.hitCooldown > 0) cop.hitCooldown = Math.max(0, cop.hitCooldown - dt);
-      if (cop.lastHitByPlayerTimer > 0) cop.lastHitByPlayerTimer = Math.max(0, cop.lastHitByPlayerTimer - dt);
+      if (cop.lastHitByPlayerTimer > 0)
+        cop.lastHitByPlayerTimer = Math.max(0, cop.lastHitByPlayerTimer - dt);
 
       // 1. Disabled wrecks
       if (cop.disabled) {
@@ -1269,7 +1307,10 @@ export class AITrafficManager {
           }
         }
         cop.wreckDespawnTimer -= dt;
-        if (cop.wreckDespawnTimer <= 0 && this._isOutOfPlayerViewOrFar(cop.x, cop.z, playerState, 90)) {
+        if (
+          cop.wreckDespawnTimer <= 0 &&
+          this._isOutOfPlayerViewOrFar(cop.x, cop.z, playerState, 90)
+        ) {
           this._removePoliceAt(i);
         }
         continue;
@@ -1369,7 +1410,9 @@ export class AITrafficManager {
       }
 
       // Police stuck watchdog (requires 4.0m displacement)
-      const movedSq = (cop.x - cop.anchorX) * (cop.x - cop.anchorX) + (cop.z - cop.anchorZ) * (cop.z - cop.anchorZ);
+      const movedSq =
+        (cop.x - cop.anchorX) * (cop.x - cop.anchorX) +
+        (cop.z - cop.anchorZ) * (cop.z - cop.anchorZ);
       if (movedSq >= 16.0) {
         cop.anchorX = cop.x;
         cop.anchorZ = cop.z;
@@ -1411,18 +1454,26 @@ export class AITrafficManager {
 
           // Check head-on intercept opportunity at heat 4-5
           const aheadOfPlayerDot = (cop.x - px) * pfx + (cop.z - pz) * pfz;
-          const facingPlayerDot = ((-Math.sin(cop.heading)) * pfx + (-Math.cos(cop.heading)) * pfz);
+          const facingPlayerDot = -Math.sin(cop.heading) * pfx + -Math.cos(cop.heading) * pfz;
           if (heatLvl >= 4 && aheadOfPlayerDot > 20 && facingPlayerDot < -0.35) {
             // Head-on block/ram into predicted player lane
             tacX = px + pvx * 0.45;
             tacZ = pz + pvz * 0.45;
-          } else if ((cop.unitType === 'police_muscle' || (heatLvl >= 3 && roleIndex % 3 === 1)) && distToPlayer < 26) {
+          } else if (
+            (cop.unitType === 'police_muscle' || (heatLvl >= 3 && roleIndex % 3 === 1)) &&
+            distToPlayer < 26
+          ) {
             // PIT maneuver: aim at rear quarter panel on closest side
-            const side = ((cop.x - px) * prx + (cop.z - pz) * prz) >= 0 ? 1 : -1;
+            const side = (cop.x - px) * prx + (cop.z - pz) * prz >= 0 ? 1 : -1;
             tacX = px - pfx * 2.1 + prx * side * 1.9 + pvx * 0.12;
             tacZ = pz - pfz * 2.1 + prz * side * 1.9 + pvz * 0.12;
           } else if (heatLvl >= 2 && activeCops.length >= 2 && distToPlayer < 24) {
-            if (heatLvl >= 3 && activeCops.length >= 3 && roleIndex === 2 && cop.speed > pSpeedKmh / 3.6 - 2) {
+            if (
+              heatLvl >= 3 &&
+              activeCops.length >= 3 &&
+              roleIndex === 2 &&
+              cop.speed > pSpeedKmh / 3.6 - 2
+            ) {
               // Box front
               tacX = px + pvx * 0.15 + pfx * 6.5;
               tacZ = pz + pvz * 0.15 + pfz * 6.5;
@@ -1443,8 +1494,10 @@ export class AITrafficManager {
         } else {
           // Follow road graph toward player (or last known position during cooldown)
           const goalNodeIdx = isCooldown ? searchTargetIdx : playerNodeIdx;
-          const gx = isCooldown && this._heat.lastKnownPlayer.valid ? this._heat.lastKnownPlayer.x : px;
-          const gz = isCooldown && this._heat.lastKnownPlayer.valid ? this._heat.lastKnownPlayer.z : pz;
+          const gx =
+            isCooldown && this._heat.lastKnownPlayer.valid ? this._heat.lastKnownPlayer.x : px;
+          const gz =
+            isCooldown && this._heat.lastKnownPlayer.valid ? this._heat.lastKnownPlayer.z : pz;
           this._setCopGraphWaypoint(cop, goalNodeIdx, gx, gz);
         }
       }
@@ -1485,7 +1538,9 @@ export class AITrafficManager {
           cop.recoverPhase = Math.max(0, cop.recoverPhase - dt);
           reverseActive = true;
           targetSpeed = -6.5;
-          cop.heading = normalizeAngle(cop.heading + clamp(angleDiff || cop.recoverSteerSign * 0.6, -3.5 * dt, 3.5 * dt));
+          cop.heading = normalizeAngle(
+            cop.heading + clamp(angleDiff || cop.recoverSteerSign * 0.6, -3.5 * dt, 3.5 * dt)
+          );
         } else {
           targetSpeed = 14;
           cop.heading = normalizeAngle(cop.heading + clamp(angleDiff, -4.0 * dt, 4.0 * dt));
@@ -1495,7 +1550,13 @@ export class AITrafficManager {
         cop.heading = normalizeAngle(cop.heading + clamp(angleDiff, -maxTurn, maxTurn));
 
         // Modest rubber banding + corner speed safety
-        const catchupBonus = isCooldown ? -4 : distToPlayer > 85 ? 6.0 : distToPlayer > 50 ? 2.5 : 0;
+        const catchupBonus = isCooldown
+          ? -4
+          : distToPlayer > 85
+            ? 6.0
+            : distToPlayer > 50
+              ? 2.5
+              : 0;
         const cornerFactor = 1 - clamp(Math.abs(angleDiff) / 1.4, 0, 0.58);
         targetSpeed = Math.max(8, (cop.maxSpeed + catchupBonus) * cornerFactor);
         if (Math.abs(angleDiff) > 1.4 && cop.speed < 6) {
@@ -1560,7 +1621,13 @@ export class AITrafficManager {
     }
 
     // Reinforce disabled police units only while player is actively spotted (anyLOS === true)
-    if (!this._heat.inMissionPursuit && this._heat.freeRoamEnabled && this._heat.status === 'pursuit' && this._heat.level >= 1 && anyLOS) {
+    if (
+      !this._heat.inMissionPursuit &&
+      this._heat.freeRoamEnabled &&
+      this._heat.status === 'pursuit' &&
+      this._heat.level >= 1 &&
+      anyLOS
+    ) {
       const cfg = this._heat.getLevelConfig(this._heat.level);
       let activePursuers = 0;
       for (let i = 0; i < this.police.length; i++) {
@@ -1570,7 +1637,10 @@ export class AITrafficManager {
         this._reinforceTimer += dt;
         if (this._reinforceTimer >= cfg.reinforceDelay) {
           this._reinforceTimer = 0;
-          const unitType = this._heat.pickUnitType(this._heat.level, activePursuers + this._heat.unitsDisabled);
+          const unitType = this._heat.pickUnitType(
+            this._heat.level,
+            activePursuers + this._heat.unitsDisabled
+          );
           const spec = UNIT_TYPE_SPECS[unitType] || UNIT_TYPE_SPECS.police;
           const maxSpeed = cfg.minSpeed + (cfg.maxSpeed - cfg.minSpeed) * 0.5 + spec.speedOffset;
           this._spawnPoliceUnit({
@@ -1654,7 +1724,11 @@ export class AITrafficManager {
     for (let i = this.police.length - 1; i >= 0; i--) {
       const cop = this.police[i];
       if (cop.disabled) continue;
-      if (this._heat.freeRoamEnabled && keptPatrols < this.patrolCount && cop.unitType === 'police') {
+      if (
+        this._heat.freeRoamEnabled &&
+        keptPatrols < this.patrolCount &&
+        cop.unitType === 'police'
+      ) {
         cop.pursuing = false;
         cop.hasLOS = false;
         cop.maxSpeed = 16;
@@ -1795,7 +1869,8 @@ export class AITrafficManager {
         }
 
         // Counter-impulse & PIT lateral spin on player
-        const ramMult = ai.type === 'police' && ai.pursuing && !ai.disabled ? (ai.ramDamageMult || 1.0) : 1.0;
+        const ramMult =
+          ai.type === 'police' && ai.pursuing && !ai.disabled ? ai.ramDamageMult || 1.0 : 1.0;
         let impX = -nx * Math.min(15, impactSpeed * 0.45 * (ai.mass || 1));
         let impZ = -nz * Math.min(15, impactSpeed * 0.45 * (ai.mass || 1));
         const dmg = impactSpeed > 12 ? (impactSpeed - 12) * 0.45 * ramMult : 0;
@@ -1837,11 +1912,19 @@ export class AITrafficManager {
           }
           if (ai.hitCooldown <= 0) {
             ai.hitCooldown = 1.2;
-            this.reportInfraction('police_hit', { x: playerState.x, z: playerState.z, playerState });
+            this.reportInfraction('police_hit', {
+              x: playerState.x,
+              z: playerState.z,
+              playerState,
+            });
           }
         } else if (ai.type === 'civilian' && ai.hitCooldown <= 0 && impactSpeed > 6.0) {
           ai.hitCooldown = 1.2;
-          this.reportInfraction('civilian_hit', { x: playerState.x, z: playerState.z, playerState });
+          this.reportInfraction('civilian_hit', {
+            x: playerState.x,
+            z: playerState.z,
+            playerState,
+          });
         }
       }
     }
@@ -1969,7 +2052,17 @@ export class AITrafficManager {
       const c = this.civilians[i];
       let entry = pool[count];
       if (!entry) {
-        entry = { x: 0, z: 0, vx: 0, vz: 0, heading: 0, radius: 1.65, type: 'civilian', pursuing: false, disabled: false };
+        entry = {
+          x: 0,
+          z: 0,
+          vx: 0,
+          vz: 0,
+          heading: 0,
+          radius: 1.65,
+          type: 'civilian',
+          pursuing: false,
+          disabled: false,
+        };
         pool[count] = entry;
       }
       entry.x = c.x;
@@ -1987,7 +2080,17 @@ export class AITrafficManager {
       const p = this.police[i];
       let entry = pool[count];
       if (!entry) {
-        entry = { x: 0, z: 0, vx: 0, vz: 0, heading: 0, radius: 1.7, type: 'police', pursuing: false, disabled: false };
+        entry = {
+          x: 0,
+          z: 0,
+          vx: 0,
+          vz: 0,
+          heading: 0,
+          radius: 1.7,
+          type: 'police',
+          pursuing: false,
+          disabled: false,
+        };
         pool[count] = entry;
       }
       entry.x = p.x;
