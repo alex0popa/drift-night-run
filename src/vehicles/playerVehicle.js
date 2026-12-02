@@ -70,6 +70,8 @@ export class PlayerVehicle {
     this._driftGripBlend = 0; // 0 = full grip, 1 = full drift
     this._driftHoldTime = 0;
     this._wasDrifting = false;
+    this.isBurnout = false;
+    this._burnoutTime = 0;
 
     this.maxHealth = this.stats.armor || 100;
     this.health = this.maxHealth;
@@ -210,6 +212,8 @@ export class PlayerVehicle {
     this._driftGripBlend = 0;
     this._driftHoldTime = 0;
     this._wasDrifting = false;
+    this.isBurnout = false;
+    this._burnoutTime = 0;
 
     this.health = this.maxHealth;
     this._lastVisualDamage = -1;
@@ -356,8 +360,25 @@ export class PlayerVehicle {
     const lowEndTorque = 1 + 0.35 * (1 - clamp(Math.abs(vFwd) / baseMaxSpeed, 0, 1));
     const nitroAccelMult = this.isNitro ? 1.55 : 1.0;
 
+    // Burnout: standing still with throttle + (brake or handbrake) spins the wheels in place
+    const holdingBurnout = brake > 0 || handbrake;
+    const wasBurnout = this.isBurnout;
+    this.isBurnout = throttle > 0 && holdingBurnout && Math.abs(vFwd) < 2.5;
+    if (this.isBurnout) {
+      this._burnoutTime += clampedDt;
+      vFwd = damp(vFwd, 0, 12, clampedDt);
+    } else {
+      // Launch kick when the brake/handbrake is released with throttle still held
+      if (wasBurnout && throttle > 0 && !holdingBurnout) {
+        vFwd += Math.min(5, this._burnoutTime * 3);
+      }
+      this._burnoutTime = 0;
+    }
+
     let isBraking = false;
-    if (throttle > 0) {
+    if (this.isBurnout) {
+      isBraking = true;
+    } else if (throttle > 0) {
       if (vFwd < -1.0) {
         vFwd += baseAccel * 2.2 * clampedDt;
         isBraking = true;
@@ -366,7 +387,7 @@ export class PlayerVehicle {
       }
     }
 
-    if (brake > 0) {
+    if (brake > 0 && !this.isBurnout) {
       if (vFwd > 1.2) {
         vFwd -= brake * baseAccel * 1.95 * clampedDt;
         if (vFwd < 0) vFwd = 0;
@@ -377,8 +398,11 @@ export class PlayerVehicle {
       }
     }
 
-    if (handbrake && vFwd > 3) {
+    if (handbrake && vFwd > 3 && !this.isBurnout) {
       vFwd -= 8.5 * clampedDt;
+      // Handbrake caps speed to a drift-friendly range, even with throttle/nitro held
+      const driftSpeedCap = baseMaxSpeed * 0.6;
+      if (vFwd > driftSpeedCap) vFwd = damp(vFwd, driftSpeedCap, 2.5, clampedDt);
       isBraking = true;
     }
 
@@ -441,11 +465,16 @@ export class PlayerVehicle {
     rz = -Math.sin(this.heading);
 
     const normalGrip = 11.2 * handlingStat;
-    const driftGrip = 2.15 + 0.55 * driftControlStat;
+    const driftGrip = 4.5 + 0.8 * driftControlStat;
     const effectiveGrip = normalGrip + (driftGrip - normalGrip) * this._driftGripBlend;
 
-    if (wantsDrift && Math.abs(steerInput) > 0.1 && Math.abs(vLat) < 9.5) {
-      vLat += steerInput * 10.5 * clampedDt;
+    // Momentum carry: while sliding, the velocity vector keeps its world direction as the nose
+    // yaws, so slip angle builds with yaw (counter-steer shrinks it) at any speed.
+    vLat += this._driftGripBlend * vFwd * yawRate * clampedDt;
+
+    // Handbrake flick scales with speed so the initial kick doesn't fade at high speed
+    if (wantsDrift && Math.abs(steerInput) > 0.1 && absSlip < 0.5) {
+      vLat += steerInput * 0.3 * vFwd * clampedDt;
     }
 
     vLat *= Math.exp(-effectiveGrip * clampedDt);
@@ -518,11 +547,12 @@ export class PlayerVehicle {
     // Simulated RPM (0.12 idle .. 1.0 redline)
     const speedRatio = clamp(this.speed / Math.max(baseMaxSpeed, 1), 0, 1.45);
     const gearCycle = (speedRatio * 4.2) % 1;
-    const targetRpm = clamp(
+    let targetRpm = clamp(
       0.14 + speedRatio * 0.45 + gearCycle * 0.32 + (this.isNitro ? 0.16 : 0) + throttle * 0.08,
       0.12,
       1.0
     );
+    if (this.isBurnout) targetRpm = 0.92;
     this.rpm = damp(this.rpm, targetRpm, 10, clampedDt);
 
     // --- 6. Visual Rig Animation (Pitch, Roll, Suspension Bob, Wheels, Lights, Particles) ---
@@ -561,7 +591,7 @@ export class PlayerVehicle {
     this.steerVisual = damp(this.steerVisual, targetSteerVisual, 14, clampedDt);
 
     const wheelRadius = this.carRig?.wheelRadius || 0.35;
-    this.wheelSpin -= (this.vForward * clampedDt) / wheelRadius;
+    this.wheelSpin -= ((this.isBurnout ? 40 : this.vForward / wheelRadius)) * clampedDt;
 
     this._nitroGlow = damp(this._nitroGlow, this.isNitro ? 1 : 0, 12, clampedDt);
 
@@ -692,7 +722,7 @@ export class PlayerVehicle {
   _emitParticles(dt, fx, fz) {
     if (!this.particles || !this.carRig) return;
 
-    if (this.isDrifting && typeof this.particles.emitDriftSmoke === 'function') {
+    if ((this.isDrifting || this.isBurnout) && typeof this.particles.emitDriftSmoke === 'function') {
       this._particleTimer += dt;
       if (this._particleTimer >= 0.032) {
         this._particleTimer = 0;
@@ -702,10 +732,10 @@ export class PlayerVehicle {
 
         const { rl, rr } = this.carRig.wheelPoints;
         this._localToWorld(rl, this._tmpWorldPos);
-        this.particles.emitDriftSmoke(this._tmpWorldPos, this._tmpVel, this.driftIntensity);
+        this.particles.emitDriftSmoke(this._tmpWorldPos, this._tmpVel, this.isBurnout ? 1.1 : this.driftIntensity);
 
         this._localToWorld(rr, this._tmpWorldPos);
-        this.particles.emitDriftSmoke(this._tmpWorldPos, this._tmpVel, this.driftIntensity);
+        this.particles.emitDriftSmoke(this._tmpWorldPos, this._tmpVel, this.isBurnout ? 1.1 : this.driftIntensity);
       }
     }
 
