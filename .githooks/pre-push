@@ -4,6 +4,23 @@ set -euo pipefail
 ZERO_SHA="0000000000000000000000000000000000000000"
 
 changed_files=""
+deleted_src_or_tests=0
+
+resolve_base_commit() {
+  local local_sha="$1"
+  local candidate
+  for candidate in origin/HEAD origin/main main; do
+    if git rev-parse --verify --quiet "$candidate" >/dev/null 2>&1; then
+      local base
+      base=$(git merge-base "$local_sha" "$candidate" 2>/dev/null || true)
+      if [ -n "$base" ] && [ "$base" != "$local_sha" ]; then
+        printf '%s' "$base"
+        return 0
+      fi
+    fi
+  done
+  return 1
+}
 
 while read -r _local_ref local_sha _remote_ref remote_sha; do
   # Skip branch deletions
@@ -12,23 +29,35 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
   fi
 
   if [ "$remote_sha" = "$ZERO_SHA" ]; then
-    # New branch: diff against commits already on origin/HEAD, fallback to root commit
-    base_commit=$(git merge-base "$local_sha" origin/HEAD 2>/dev/null || true)
+    base_commit=$(resolve_base_commit "$local_sha" || true)
     if [ -n "$base_commit" ]; then
       ref_files=$(git diff --name-only --diff-filter=ACMR "$base_commit..$local_sha")
+      deleted_files=$(git diff --name-only --diff-filter=D "$base_commit..$local_sha")
     else
-      ref_files=$(git diff-tree --no-commit-id --name-only --diff-filter=ACMR -r "$local_sha")
+      ref_files=$(git diff-tree --root -m --no-commit-id --name-only --diff-filter=ACMR -r "$local_sha")
+      deleted_files=$(git diff-tree --root -m --no-commit-id --name-only --diff-filter=D -r "$local_sha")
     fi
   else
     ref_files=$(git diff --name-only --diff-filter=ACMR "$remote_sha..$local_sha")
+    deleted_files=$(git diff --name-only --diff-filter=D "$remote_sha..$local_sha")
   fi
 
   if [ -n "$ref_files" ]; then
     changed_files="${changed_files}${ref_files}"$'\n'
   fi
+
+  if [ -n "${deleted_files:-}" ]; then
+    while IFS= read -r dfile; do
+      case "$dfile" in
+        src/*|tests/*)
+          deleted_src_or_tests=1
+          ;;
+      esac
+    done <<< "$deleted_files"
+  fi
 done
 
-if [ -z "$changed_files" ]; then
+if [ -z "$changed_files" ] && [ "$deleted_src_or_tests" -eq 0 ]; then
   exit 0
 fi
 
@@ -36,7 +65,7 @@ unique_files=$(printf '%s' "$changed_files" | sort -u)
 
 eslint_files=()
 prettier_files=()
-run_tests=0
+run_tests="$deleted_src_or_tests"
 
 while IFS= read -r file; do
   [ -z "$file" ] && continue
@@ -59,13 +88,21 @@ while IFS= read -r file; do
 done <<< "$unique_files"
 
 if [ "${#eslint_files[@]}" -gt 0 ]; then
+  if [ ! -x "./node_modules/.bin/eslint" ]; then
+    echo "[pre-push] Missing local eslint binary. Run 'npm ci' or 'npm install' first." >&2
+    exit 1
+  fi
   echo "[pre-push] Running ESLint (+ Prettier) on ${#eslint_files[@]} file(s)..."
-  npx eslint -- "${eslint_files[@]}"
+  ./node_modules/.bin/eslint -- "${eslint_files[@]}"
 fi
 
 if [ "${#prettier_files[@]}" -gt 0 ]; then
+  if [ ! -x "./node_modules/.bin/prettier" ]; then
+    echo "[pre-push] Missing local prettier binary. Run 'npm ci' or 'npm install' first." >&2
+    exit 1
+  fi
   echo "[pre-push] Running Prettier check on ${#prettier_files[@]} file(s)..."
-  npx prettier --check -- "${prettier_files[@]}"
+  ./node_modules/.bin/prettier --check -- "${prettier_files[@]}"
 fi
 
 if [ "$run_tests" -eq 1 ]; then

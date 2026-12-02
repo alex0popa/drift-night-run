@@ -5,11 +5,33 @@ import {
   CAR_IDS,
   CAR_SPECS,
   GameState,
+  STORAGE_KEY,
   UPGRADE_MAX_LEVEL,
   computeEffectiveCarStats,
   isValidCarId,
 } from '../src/engine/state.js';
 import { HEAT_LEVELS } from '../src/vehicles/ai/heatSystem.js';
+
+function withMockStorage(fn) {
+  const store = new Map();
+  const prevWindow = globalThis.window;
+  globalThis.window = {
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    },
+  };
+  try {
+    return fn(store);
+  } finally {
+    if (prevWindow === undefined) {
+      delete globalThis.window;
+    } else {
+      globalThis.window = prevWindow;
+    }
+  }
+}
 
 describe('CAR_SPECS & police chase balance invariants', () => {
   it('defines valid finite positive physics stats for every car', () => {
@@ -47,37 +69,56 @@ describe('CAR_SPECS & police chase balance invariants', () => {
     }
   });
 
-  it('scales effective car stats monotonically across upgrade tiers without NaN', () => {
-    for (const id of CAR_IDS) {
-      const base = computeEffectiveCarStats(id, { engine: 0, handling: 0, nitro: 0, armor: 0 });
-      const maxed = computeEffectiveCarStats(id, {
-        engine: UPGRADE_MAX_LEVEL,
-        handling: UPGRADE_MAX_LEVEL,
-        nitro: UPGRADE_MAX_LEVEL,
-        armor: UPGRADE_MAX_LEVEL,
-      });
+  it('scales effective car stats monotonically across every upgrade tier with finite values', () => {
+    const scaledFields = [
+      'maxSpeed',
+      'acceleration',
+      'handling',
+      'driftControl',
+      'nitroCapacity',
+      'nitroBoost',
+      'armor',
+    ];
 
-      assert.ok(maxed.maxSpeed > base.maxSpeed, `${id} engine upgrade should increase maxSpeed`);
-      assert.ok(
-        maxed.acceleration > base.acceleration,
-        `${id} engine upgrade should increase acceleration`
-      );
-      assert.ok(maxed.handling > base.handling, `${id} handling upgrade should increase handling`);
-      assert.ok(
-        maxed.nitroCapacity > base.nitroCapacity,
-        `${id} nitro upgrade should increase nitroCapacity`
-      );
-      assert.ok(maxed.armor > base.armor, `${id} armor upgrade should increase armor`);
+    for (const id of CAR_IDS) {
+      let prev = computeEffectiveCarStats(id, { engine: 0, handling: 0, nitro: 0, armor: 0 });
+      for (let tier = 1; tier <= UPGRADE_MAX_LEVEL; tier++) {
+        const curr = computeEffectiveCarStats(id, {
+          engine: tier,
+          handling: tier,
+          nitro: tier,
+          armor: tier,
+        });
+        for (const field of scaledFields) {
+          assert.ok(Number.isFinite(curr[field]), `${id}.${field} at tier ${tier} must be finite`);
+          assert.ok(
+            curr[field] > prev[field],
+            `${id}.${field} must increase from tier ${tier - 1} (${prev[field]}) to ${tier} (${curr[field]})`
+          );
+        }
+        prev = curr;
+      }
     }
   });
 });
 
 describe('GameState core state transitions', () => {
-  it('initializes safely without browser localStorage and selects specter by default', () => {
-    const gs = new GameState();
-    const snap = gs.getSnapshot();
-    assert.equal(snap.selectedCar, 'specter');
-    assert.ok(Array.isArray(snap.ownedCars));
-    assert.ok(snap.ownedCars.includes('specter'));
+  it('initializes defaults, persists credits/settings, and rejects prototype-pollution keys', () => {
+    withMockStorage((store) => {
+      store.set(
+        STORAGE_KEY,
+        JSON.stringify({ selectedCar: '__proto__', ownedCars: ['__proto__'] })
+      );
+      const gs = new GameState();
+      const snap = gs.getSnapshot();
+
+      assert.equal(snap.selectedCar, 'specter');
+      assert.ok(snap.ownedCars.includes('specter'));
+      assert.equal(snap.ownedCars.includes('__proto__'), false);
+
+      gs.recordMaxHeat(3);
+      assert.equal(gs.getSnapshot().stats.maxHeatReached, 3);
+      assert.ok(store.has(STORAGE_KEY));
+    });
   });
 });
