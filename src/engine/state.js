@@ -16,8 +16,8 @@ export const CITY_CONFIG = Object.freeze({
   PALETTE: Object.freeze({
     sky: 0x070b18,
     fog: 0x090f24,
-    asphalt: 0x101628,
-    sidewalk: 0x19223a,
+    asphalt: 0x242c40,
+    sidewalk: 0x3f4c68,
     cyan: 0x00f0ff,
     magenta: 0xff2a85,
     amber: 0xffb800,

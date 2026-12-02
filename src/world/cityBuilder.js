@@ -128,19 +128,19 @@ function createRoadSegmentTextures() {
 
   const rng = createRng(1042);
 
-  // Base dark wet asphalt
-  ctx.fillStyle = '#0d1323';
+  // Base slate-charcoal wet asphalt (readable in both daylight and night)
+  ctx.fillStyle = '#252e42';
   ctx.fillRect(0, 0, size, size);
 
-  rctx.fillStyle = '#7c7c7c';
+  rctx.fillStyle = '#929292';
   rctx.fillRect(0, 0, size, size);
 
   // Subtle asphalt grain + wet glossy patches
   for (let i = 0; i < 3800; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    const v = 12 + Math.floor(rng() * 18);
-    ctx.fillStyle = `rgb(${v},${v + 5},${v + 16})`;
+    const v = 34 + Math.floor(rng() * 24);
+    ctx.fillStyle = `rgb(${v},${v + 7},${v + 18})`;
     ctx.fillRect(x, y, 2, 2);
   }
 
@@ -151,8 +151,8 @@ function createRoadSegmentTextures() {
     const rx = 22 + rng() * 56;
     const ry = 18 + rng() * 44;
     const grad = rctx.createRadialGradient(px, py, 2, px, py, rx);
-    grad.addColorStop(0, 'rgba(28,28,28,0.85)');
-    grad.addColorStop(1, 'rgba(124,124,124,0)');
+    grad.addColorStop(0, 'rgba(34,34,34,0.82)');
+    grad.addColorStop(1, 'rgba(146,146,146,0)');
     rctx.fillStyle = grad;
     rctx.beginPath();
     rctx.ellipse(px, py, rx, ry, rng() * Math.PI, 0, Math.PI * 2);
@@ -160,24 +160,24 @@ function createRoadSegmentTextures() {
   }
 
   // Subtle darker tire tracks along both lanes (horizontal road along U)
-  ctx.fillStyle = 'rgba(5, 8, 16, 0.32)';
+  ctx.fillStyle = 'rgba(12, 16, 28, 0.28)';
   ctx.fillRect(0, size * 0.24, size, size * 0.14);
   ctx.fillRect(0, size * 0.62, size, size * 0.14);
 
-  // Shoulder lines (crisp electric cyan-tinted white)
-  ctx.fillStyle = 'rgba(155, 225, 255, 0.58)';
-  ctx.fillRect(0, size * 0.08, size, 6);
-  ctx.fillRect(0, size * 0.92 - 6, size, 6);
+  // Shoulder lines (crisp high-contrast cyan-tinted white)
+  ctx.fillStyle = 'rgba(218, 242, 255, 0.88)';
+  ctx.fillRect(0, size * 0.075, size, 8);
+  ctx.fillRect(0, size * 0.925 - 8, size, 8);
 
-  // Double dashed center divider (warm amber / neon gold)
-  ctx.fillStyle = 'rgba(255, 196, 56, 0.78)';
+  // Double dashed center divider (vivid amber / neon gold)
+  ctx.fillStyle = 'rgba(255, 210, 74, 0.94)';
   const dashCount = 6;
   const step = size / dashCount;
   for (let i = 0; i < dashCount; i++) {
     const dx = i * step + step * 0.16;
     const dw = step * 0.62;
-    ctx.fillRect(dx, size * 0.5 - 7, dw, 4);
-    ctx.fillRect(dx, size * 0.5 + 3, dw, 4);
+    ctx.fillRect(dx, size * 0.5 - 8, dw, 5);
+    ctx.fillRect(dx, size * 0.5 + 3, dw, 5);
   }
 
   const map = configureTexture(new THREE.CanvasTexture(colorCanvas), 1, 1, true);
@@ -199,18 +199,18 @@ function createIntersectionTextures() {
 
   const rng = createRng(2099);
 
-  ctx.fillStyle = '#0e1426';
+  ctx.fillStyle = '#273045';
   ctx.fillRect(0, 0, size, size);
 
-  rctx.fillStyle = '#686868';
+  rctx.fillStyle = '#848484';
   rctx.fillRect(0, 0, size, size);
 
   // Grain & wet sheen
   for (let i = 0; i < 3000; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    const v = 13 + Math.floor(rng() * 16);
-    ctx.fillStyle = `rgb(${v},${v + 5},${v + 15})`;
+    const v = 36 + Math.floor(rng() * 22);
+    ctx.fillStyle = `rgb(${v},${v + 7},${v + 18})`;
     ctx.fillRect(x, y, 2, 2);
   }
 
@@ -219,16 +219,16 @@ function createIntersectionTextures() {
     const py = rng() * size;
     const rad = 28 + rng() * 64;
     const grad = rctx.createRadialGradient(px, py, 2, px, py, rad);
-    grad.addColorStop(0, 'rgba(22,22,22,0.85)');
-    grad.addColorStop(1, 'rgba(104,104,104,0)');
+    grad.addColorStop(0, 'rgba(30,30,30,0.82)');
+    grad.addColorStop(1, 'rgba(132,132,132,0)');
     rctx.fillStyle = grad;
     rctx.beginPath();
     rctx.arc(px, py, rad, 0, Math.PI * 2);
     rctx.fill();
   }
 
-  // Zebra crosswalk stripes on all 4 edges
-  ctx.fillStyle = 'rgba(215, 236, 255, 0.72)';
+  // Zebra crosswalk stripes on all 4 edges (high-contrast day & night)
+  ctx.fillStyle = 'rgba(240, 248, 255, 0.92)';
   const stripeCount = 7;
   const margin = 64;
   const span = size - margin * 2;
@@ -261,11 +261,11 @@ function createSidewalkTexture() {
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = '#192238';
+  ctx.fillStyle = '#44526e';
   ctx.fillRect(0, 0, size, size);
 
-  // Subtle concrete paving grid
-  ctx.strokeStyle = 'rgba(8, 12, 24, 0.55)';
+  // Concrete paving grid
+  ctx.strokeStyle = 'rgba(20, 28, 46, 0.45)';
   ctx.lineWidth = 2;
   const step = 32;
   for (let i = 0; i <= size; i += step) {
@@ -280,10 +280,10 @@ function createSidewalkTexture() {
     ctx.stroke();
   }
 
-  // Curb outer highlight border
-  ctx.strokeStyle = 'rgba(0, 240, 255, 0.28)';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, size - 6, size - 6);
+  // Crisp curb outer highlight border (clear road-to-sidewalk separation)
+  ctx.strokeStyle = 'rgba(205, 224, 245, 0.78)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, size - 3, size - 3);
 
   return configureTexture(new THREE.CanvasTexture(canvas), 1, 1, true);
 }
@@ -581,8 +581,8 @@ export function buildCity(scene) {
   const groundSize = WORLD_HALF_SIZE * 2 + 12;
   const baseGroundMat = new THREE.MeshStandardMaterial({
     color: PALETTE.asphalt,
-    roughness: 0.72,
-    metalness: 0.15,
+    roughness: 0.82,
+    metalness: 0.05,
   });
   const baseGround = new THREE.Mesh(
     new THREE.PlaneGeometry(groundSize, groundSize),
@@ -597,16 +597,16 @@ export function buildCity(scene) {
   const roadSegMat = new THREE.MeshStandardMaterial({
     map: roadSegTex.map,
     roughnessMap: roadSegTex.roughnessMap,
-    roughness: 0.52,
-    metalness: 0.22,
+    roughness: 0.62,
+    metalness: 0.06,
   });
 
   const interTex = createIntersectionTextures();
   const interMat = new THREE.MeshStandardMaterial({
     map: interTex.map,
     roughnessMap: interTex.roughnessMap,
-    roughness: 0.48,
-    metalness: 0.24,
+    roughness: 0.58,
+    metalness: 0.06,
   });
 
   const dummy = new THREE.Object3D();
@@ -720,9 +720,9 @@ export function buildCity(scene) {
   const sidewalkGeo = new THREE.BoxGeometry(BLOCK_SIZE, SIDEWALK_HEIGHT, BLOCK_SIZE);
   const sidewalkMat = new THREE.MeshStandardMaterial({
     map: sidewalkTex,
-    color: 0xc8d8ff,
-    roughness: 0.68,
-    metalness: 0.12,
+    color: 0xffffff,
+    roughness: 0.78,
+    metalness: 0.05,
   });
   const sidewalkMesh = new THREE.InstancedMesh(sidewalkGeo, sidewalkMat, GRID_COUNT * GRID_COUNT);
   sidewalkMesh.receiveShadow = true;
@@ -945,8 +945,8 @@ export function buildCity(scene) {
       emissive: new THREE.Color(0xffffff),
       emissiveMap,
       emissiveIntensity: 1.32,
-      roughness: 0.38,
-      metalness: 0.42,
+      roughness: 0.42,
+      metalness: 0.16,
     });
     facadeMaterials.push(mat);
     const mesh = new THREE.Mesh(geom, mat);
@@ -1037,9 +1037,9 @@ export function buildCity(scene) {
   const lampCount = streetLampTransforms.length;
   const poleGeo = new THREE.CylinderGeometry(0.11, 0.16, 6.2, 6);
   const poleMat = new THREE.MeshStandardMaterial({
-    color: 0x1a233a,
-    roughness: 0.45,
-    metalness: 0.72,
+    color: 0x26334d,
+    roughness: 0.5,
+    metalness: 0.3,
   });
   const poleMesh = new THREE.InstancedMesh(poleGeo, poleMat, lampCount);
 
@@ -1485,9 +1485,9 @@ export function buildCity(scene) {
     // Wet-road intersection neon reflection pools (invisible in bright day, vivid at night)
     glowPoolMat.opacity = 0.015 + 0.405 * nf;
 
-    // Asphalt readability: slightly drier/higher roughness in bright day, slick wet sheen at night
-    roadSegMat.roughness = 0.68 - 0.16 * nf;
-    interMat.roughness = 0.64 - 0.16 * nf;
+    // Asphalt readability: drier matte in bright day, slick wet sheen at night
+    roadSegMat.roughness = 0.78 - 0.18 * nf;
+    interMat.roughness = 0.74 - 0.18 * nf;
 
     // Perimeter energy barrier
     energyMat.opacity = 0.36 + 0.42 * nf;
@@ -1500,6 +1500,16 @@ export function buildCity(scene) {
     if (treeCrownMat) {
       treeCrownMat.emissiveIntensity = 0.06 + 0.39 * nf;
     }
+
+    // Sync animated emissives immediately so toggling time-of-day while paused updates them too
+    if (beaconMat) {
+      beaconMat.emissiveIntensity = 1.5 * (0.25 + 0.75 * nf);
+    }
+    const signBase = 0.24 + 1.18 * nf;
+    for (let i = 0; i < signMaterials.length; i++) {
+      signMaterials[i].emissiveIntensity = signBase;
+    }
+    archNeonMat.emissiveIntensity = 0.30 + 1.65 * nf;
   }
 
   function update(dt, elapsedTime = 0) {
@@ -1540,6 +1550,9 @@ export function buildCity(scene) {
 
     cityGroup.traverse((child) => {
       if (child.isMesh) {
+        if (child.isInstancedMesh && typeof child.dispose === 'function') {
+          child.dispose();
+        }
         if (child.geometry && !disposedGeos.has(child.geometry)) {
           disposedGeos.add(child.geometry);
           child.geometry.dispose();
