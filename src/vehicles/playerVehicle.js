@@ -60,6 +60,7 @@ export class PlayerVehicle {
     this.maxNitro = this.stats.nitroCapacity || 100;
     this.nitro = this.maxNitro;
     this.isNitro = false;
+    this._lastNitroActive = false;
     this._nitroLocked = false;
     this._nitroGlow = 0;
 
@@ -203,6 +204,7 @@ export class PlayerVehicle {
 
     this.nitro = this.maxNitro;
     this.isNitro = false;
+    this._lastNitroActive = false;
     this._nitroLocked = false;
     this._nitroGlow = 0;
 
@@ -296,6 +298,14 @@ export class PlayerVehicle {
       }
     }
     this.reset();
+  }
+
+  /**
+   * Clears armed transient input states (e.g. burnout launch kick) when leaving driving mode.
+   */
+  clearTransientState() {
+    this.isBurnout = false;
+    this._burnoutTime = 0;
   }
 
   /**
@@ -451,10 +461,20 @@ export class PlayerVehicle {
       }
     }
 
-    if (handbrake && vFwd > 3 && !this.isBurnout) {
-      const hbDecel = this._driftGripBlend > 0.5 ? 3.0 : 6.5;
-      vFwd -= hbDecel * clampedDt;
-      isBraking = true;
+    if (handbrake && !this.isBurnout) {
+      if (vFwd > 3) {
+        const hbDecel = this._driftGripBlend > 0.5 ? 3.0 : 6.5;
+        vFwd -= hbDecel * clampedDt;
+        isBraking = true;
+      } else if (Math.abs(vFwd) > 0) {
+        const hbStopDecel = 14.0;
+        if (Math.abs(vFwd) <= hbStopDecel * clampedDt) {
+          vFwd = 0;
+        } else {
+          vFwd -= Math.sign(vFwd) * hbStopDecel * clampedDt;
+        }
+        isBraking = true;
+      }
     }
 
     // Continuous speed-normalized aerodynamic drag so every car & upgrade tier reaches advertised maxSpeed
@@ -558,7 +578,7 @@ export class PlayerVehicle {
     if (this._driftGripBlend > 0.35 && throttle > 0 && vFwd > 8) {
       const latLost = Math.max(0, prevLatAbs - Math.abs(vLat));
       const maxDriftFwd = Math.sqrt(Math.max(0, maxSpeed * maxSpeed - vLat * vLat));
-      vFwd = Math.min(maxDriftFwd, vFwd + latLost * 0.36);
+      vFwd += Math.min(latLost * 0.36, Math.max(0, maxDriftFwd - vFwd));
     }
 
     this.vx = fx * vFwd + rx * vLat;

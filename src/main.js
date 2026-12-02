@@ -207,6 +207,7 @@ function bootstrap() {
 
     if (!isDrivingMode(mode)) {
       input.clearVirtualControls();
+      playerVehicle.clearTransientState();
     }
 
     // Most Wanted free-roam police: active only while cruising (kept alive through pause/busted).
