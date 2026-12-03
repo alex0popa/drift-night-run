@@ -469,6 +469,9 @@ export class MenuManager {
       case 'freeroam':
         this._bus?.emit('ui:freeRoam');
         break;
+      case 'drift-track':
+        this._bus?.emit('ui:driftTrack');
+        break;
       case 'open-screen': {
         const screen = btn.dataset.screen;
         if (screen === 'garage') {
@@ -688,6 +691,9 @@ export class MenuManager {
           <div class="title-actions">
             <button type="button" class="btn btn-primary btn-lg" data-action="freeroam">
               PLAY / FREE ROAM
+            </button>
+            <button type="button" class="btn btn-accent btn-lg" data-action="drift-track">
+              DRIFT TRACK
             </button>
             <button type="button" class="btn btn-accent btn-lg" data-action="open-screen" data-screen="missions">
               MISSIONS (${completed}/${totalMissions})

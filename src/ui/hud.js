@@ -336,7 +336,7 @@ export class HUDManager {
         <div class="hud-bottom-left">
           <div class="glass-panel minimap-wrap">
             <div class="minimap-header">
-              <span>NEON DISTRICT</span>
+              <span data-minimap-name>NEON DISTRICT</span>
               <span class="minimap-north">▲ N</span>
             </div>
             <div class="minimap-frame">
@@ -482,6 +482,9 @@ export class HUDManager {
       warningText: q('[data-warning-text]'),
       warningSub: q('[data-warning-sub]'),
       freeroamBadge: q('[data-freeroam-badge]'),
+      minimapName: q('[data-minimap-name]'),
+      freeroamTitle: q('.freeroam-title'),
+      freeroamSub: q('.freeroam-sub'),
       missionCard: q('[data-mission-card]'),
       missionType: q('[data-mission-type]'),
       missionCounter: q('[data-mission-counter]'),
@@ -690,6 +693,35 @@ export class HUDManager {
     const scale = usable / (this._boundsHalf * 2);
     const toPx = (v) => this._mapPad + (v + this._boundsHalf) * scale;
 
+    const trackPath = this._city?.minimapPath;
+    if (Array.isArray(trackPath) && trackPath.length > 1) {
+      // Drift track: draw the circuit outline instead of the city grid
+      const tracePath = () => {
+        ctx.beginPath();
+        trackPath.forEach(([x, z], i) =>
+          i ? ctx.lineTo(toPx(x), toPx(z)) : ctx.moveTo(toPx(x), toPx(z))
+        );
+        ctx.closePath();
+      };
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#1b2848';
+      ctx.lineWidth = Math.max(7, (this._city.roadWidth || 18) * scale);
+      tracePath();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 6]);
+      tracePath();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f4f7ff';
+      ctx.fillRect(toPx(trackPath[0][0]) - 4, toPx(trackPath[0][1]) - 1.5, 8, 3);
+      ctx.strokeStyle = 'rgba(255, 42, 133, 0.36)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(this._mapPad, this._mapPad, usable, usable);
+      return;
+    }
+
     const roadW = Math.max(7, CITY_CONFIG.ROAD_WIDTH * scale);
     ctx.fillStyle = '#1b2848';
     const gridCount = CITY_CONFIG.GRID_COUNT;
@@ -761,6 +793,20 @@ export class HUDManager {
     ctx.fillRect(mid - 1, this._mapSize - this._mapPad, 2, 5);
     ctx.fillRect(this._mapPad - 5, mid - 1, 5, 2);
     ctx.fillRect(this._mapSize - this._mapPad, mid - 1, 5, 2);
+  }
+
+  /** Swaps the world the minimap draws (city or drift track) and relabels the HUD badge. */
+  setWorld(world, title = 'FREE ROAM', sub = 'Press N for Contracts') {
+    this._city = world;
+    this._boundsHalf = world?.mapBounds?.halfSize || CITY_CONFIG.WORLD_HALF_SIZE;
+    this._initMinimap();
+    this._setText(
+      'mapName',
+      this._els.minimapName,
+      world?.minimapPath ? 'DRIFT TRACK' : 'NEON DISTRICT'
+    );
+    this._setText('freeTitle', this._els.freeroamTitle, title);
+    this._setText('freeSub', this._els.freeroamSub, sub);
   }
 
   setVisible(visible) {

@@ -29,6 +29,7 @@
     │   ├── sceneSetup.js             # Renderer, dynamic Day/Sunset/Night sky, lighting, bloom & context lifecycle
     │   ├── cityBuilder.js            # Procedural city, roads, colliders, road graph & disposal
     │   ├── particles.js              # Drift smoke, nitro flames, sparks, ambient neon rain
+    │   ├── skidMarks.js              # Pooled InstancedMesh tyre skid marks (ring buffer, oldest overwritten)
     │   └── pedestrians.js            # Instanced sidewalk pedestrians, crosswalks & vehicle avoidance
     ├── vehicles/                     # Cars, physics, AI traffic/police, camera
     │   ├── carModels.js              # Procedural low-poly car rigs (6 player + traffic + 3 police types)

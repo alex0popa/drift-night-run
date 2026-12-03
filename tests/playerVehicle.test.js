@@ -273,3 +273,67 @@ describe('PlayerVehicle collisions & impulse hardening', () => {
     assert.equal(car.health, initialHealth - 15);
   });
 });
+
+describe('PlayerVehicle high-speed cornering grip loss', () => {
+  it('chirps and slides a little when turning hard near top speed, but not at low speed', () => {
+    const steerHard = { throttle: 1, brake: 0, steer: 1, handbrake: false, nitro: false };
+
+    const fast = createHarness('specter');
+    fast.car.vz = -45;
+    fast.car.vForward = 45;
+    stepCar(fast.car, 1.0, steerHard);
+    assert.ok(fast.car._cornerSlide > 0.2, 'tyres should lose grip at speed');
+    assert.ok(fast.smokeCalls.length > 0, 'should emit tyre smoke');
+    assert.ok(Math.abs(fast.car.driftAngle) < 0.6, 'slide stays mild, not a spin-out');
+
+    const slow = createHarness('specter');
+    slow.car.vz = -15;
+    slow.car.vForward = 15;
+    stepCar(slow.car, 1.0, steerHard);
+    assert.equal(slow.car._cornerSlide, 0);
+    assert.equal(slow.smokeCalls.length, 0);
+  });
+});
+
+describe('PlayerVehicle skid marks', () => {
+  function withSpyMarks(car) {
+    const calls = { wheel: [], stamp: 0 };
+    car.skidMarks = {
+      addWheel: (id, _x, _z, active) => calls.wheel.push({ id, active }),
+      stampAt: () => calls.stamp++,
+    };
+    return calls;
+  }
+
+  it('lays rear-wheel marks while drifting and breaks the trail when driving straight', () => {
+    const { car } = createHarness('specter');
+    const calls = withSpyMarks(car);
+    car.vz = -35;
+    car.vForward = 35;
+    stepCar(car, 1.0, { throttle: 1, brake: 0, steer: 1, handbrake: true, nitro: false });
+    assert.ok(
+      calls.wheel.some((c) => c.id === 'rl' && c.active),
+      'rl should mark while drifting'
+    );
+    assert.ok(
+      calls.wheel.some((c) => c.id === 'rr' && c.active),
+      'rr should mark while drifting'
+    );
+
+    calls.wheel.length = 0;
+    stepCar(car, 2.0, { throttle: 1, brake: 0, steer: 0, handbrake: false, nitro: false });
+    assert.ok(calls.wheel.length > 0);
+    assert.ok(
+      calls.wheel.slice(-5).every((c) => !c.active),
+      'no marks once the drift ended'
+    );
+  });
+
+  it('stamps burnout patches only a few times, then stops', () => {
+    const { car } = createHarness('specter');
+    const calls = withSpyMarks(car);
+    stepCar(car, 4.0, { throttle: 1, brake: 1, steer: 0, handbrake: false, nitro: false });
+    assert.ok(calls.stamp > 0, 'burnout leaves marks');
+    assert.ok(calls.stamp <= 14, 'burnout marks are capped');
+  });
+});

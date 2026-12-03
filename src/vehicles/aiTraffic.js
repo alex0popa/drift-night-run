@@ -92,6 +92,16 @@ export class AITrafficManager {
     this._pedestrianProvider = typeof fn === 'function' ? fn : null;
   }
 
+  /** Hides/shows every AI vehicle (used while another world, e.g. the drift track, is active). */
+  setSuspended(suspended) {
+    const visible = !suspended;
+    for (const list of [this.civilians, this.police]) {
+      for (const car of list) {
+        if (car.rig?.root) car.rig.root.visible = visible;
+      }
+    }
+  }
+
   setFreeRoamPolice(enabled) {
     const next = Boolean(enabled);
     const wasEnabled = this._heat.freeRoamEnabled;

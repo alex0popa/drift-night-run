@@ -223,7 +223,7 @@ export class ParticleSystem {
     const vzBase = velocity ? (velocity.z || 0) * 0.25 : 0;
     const py = (position.y ?? 0.12) + 0.08;
 
-    const puffCount = clamped > 0.85 ? 2 : 1;
+    const puffCount = clamped > 0.85 ? 3 : 2;
     for (let i = 0; i < puffCount; i++) {
       const jitterX = (Math.random() - 0.5) * 0.45;
       const jitterZ = (Math.random() - 0.5) * 0.45;
@@ -239,10 +239,10 @@ export class ParticleSystem {
         isCyanTint ? 0.35 : 0.62,
         isCyanTint ? 0.68 : 0.48,
         0.92,
-        0.42 + Math.random() * 0.32,
-        0.55 * clamped,
-        2.15 * clamped,
-        0.34 * Math.min(1.2, clamped),
+        0.6 + Math.random() * 0.4,
+        0.75 * clamped,
+        2.8 * clamped,
+        0.5 * Math.min(1.2, clamped),
         0.5, // gentle upward drift
         2.4,
         0
