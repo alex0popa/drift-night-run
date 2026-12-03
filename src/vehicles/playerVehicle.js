@@ -70,6 +70,9 @@ export class PlayerVehicle {
     this.driftScoreCurrent = 0;
     this._driftScoreFrac = 0;
     this._driftGripBlend = 0; // 0 = full grip, 1 = full drift
+    this._cornerSlide = 0; // 0..1 tyre grip loss from hard cornering at high speed
+    this.skidMarks = null; // optional SkidMarks, injected by main.js
+    this._burnoutMarkTimer = 0;
     this._driftHoldTime = 0;
     this._wasDrifting = false;
     this.isBurnout = false;
@@ -215,6 +218,7 @@ export class PlayerVehicle {
     this.driftScoreCurrent = 0;
     this._driftScoreFrac = 0;
     this._driftGripBlend = 0;
+    this._cornerSlide = 0;
     this._driftHoldTime = 0;
     this._wasDrifting = false;
     this.isBurnout = false;
@@ -268,6 +272,7 @@ export class PlayerVehicle {
         this.driftScoreCurrent = 0;
         this._driftScoreFrac = 0;
         this._driftGripBlend = 0;
+        this._cornerSlide = 0;
         this._driftHoldTime = 0;
         if (this._wasDrifting && this.eventBus) {
           this.eventBus.emit('player:drift', { active: false, intensity: 0, scoreDelta: 0 });
@@ -559,7 +564,19 @@ export class PlayerVehicle {
     // Higher driftControl improves slide smoothness/control instead of choking off drift
     const normalGrip = 19.0 * handlingStat;
     const driftGrip = clamp(2.65 - 0.25 * (driftControlStat - 1.0), 2.1, 2.75);
-    const effectiveGrip = normalGrip + (driftGrip - normalGrip) * this._driftGripBlend;
+    const driftGripMix = normalGrip + (driftGrip - normalGrip) * this._driftGripBlend;
+
+    // Hard cornering near top speed: tyres give up a little grip (mild slide + chirp), not a drift
+    const speedLoad = clamp((speedMag / baseMaxSpeed - 0.75) / 0.25, 0, 1);
+    const steerLoad = clamp((Math.abs(steerInput) - 0.55) / 0.4, 0, 1);
+    const targetCornerSlide = vFwd > 8 ? speedLoad * steerLoad : 0;
+    this._cornerSlide = damp(
+      this._cornerSlide,
+      targetCornerSlide,
+      targetCornerSlide > this._cornerSlide ? 6 : 3,
+      clampedDt
+    );
+    const effectiveGrip = driftGripMix * (1 - 0.3 * this._cornerSlide);
 
     // Subtle speed-scaled tail kick when initiating a handbrake drift
     if (wantsDrift && Math.abs(steerInput) > 0.08) {
@@ -846,21 +863,52 @@ export class PlayerVehicle {
     return maxImpact;
   }
 
+  _emitSkidMarks(dt) {
+    const marks = this.skidMarks;
+    if (!marks || !this.carRig?.wheelPoints) return;
+
+    const sliding = (this.isDrifting || this._cornerSlide > 0.5) && this.speed > 6;
+    const { rl, rr } = this.carRig.wheelPoints;
+    this._localToWorld(rl, this._tmpWorldPos);
+    marks.addWheel('rl', this._tmpWorldPos.x, this._tmpWorldPos.z, sliding);
+    this._localToWorld(rr, this._tmpWorldPos);
+    marks.addWheel('rr', this._tmpWorldPos.x, this._tmpWorldPos.z, sliding);
+
+    // Stationary burnout: wheels spin in place, so stamp a few overlapping patches
+    if (this.isBurnout && this._burnoutTime < 1.5) {
+      this._burnoutMarkTimer += dt;
+      if (this._burnoutMarkTimer >= 0.25) {
+        this._burnoutMarkTimer = 0;
+        this._localToWorld(rl, this._tmpWorldPos);
+        marks.stampAt(this._tmpWorldPos.x, this._tmpWorldPos.z, this.heading);
+        this._localToWorld(rr, this._tmpWorldPos);
+        marks.stampAt(this._tmpWorldPos.x, this._tmpWorldPos.z, this.heading);
+      }
+    } else {
+      this._burnoutMarkTimer = 0;
+    }
+  }
+
   _emitParticles(dt, fx, fz) {
+    this._emitSkidMarks(dt);
     if (!this.particles || !this.carRig) return;
 
     if (
-      (this.isDrifting || this.isBurnout) &&
+      (this.isDrifting || this.isBurnout || this._cornerSlide > 0.35) &&
       typeof this.particles.emitDriftSmoke === 'function'
     ) {
       this._particleTimer += dt;
-      if (this._particleTimer >= 0.032) {
+      if (this._particleTimer >= 0.024) {
         this._particleTimer = 0;
         this._tmpVel.x = this.vx * 0.25;
         this._tmpVel.y = 0.8;
         this._tmpVel.z = this.vz * 0.25;
 
-        const smokeIntensity = this.isBurnout ? 1.1 : this.driftIntensity;
+        const smokeIntensity = this.isBurnout
+          ? 1.1
+          : this.isDrifting
+            ? this.driftIntensity
+            : 0.5 + 0.5 * this._cornerSlide;
         const { rl, rr } = this.carRig.wheelPoints;
         this._localToWorld(rl, this._tmpWorldPos);
         this.particles.emitDriftSmoke(this._tmpWorldPos, this._tmpVel, smokeIntensity);

@@ -1762,6 +1762,11 @@ export class PedestrianManager {
     this._spawnAll();
   }
 
+  /** Hides/shows all pedestrians (used while another world is active). */
+  setSuspended(suspended) {
+    this._group.visible = !suspended;
+  }
+
   /**
    * Removes InstancedMeshes from the scene and frees GPU geometries and materials.
    */

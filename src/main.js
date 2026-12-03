@@ -12,6 +12,8 @@ import { GameLoop } from './engine/gameLoop.js';
 import { createSceneContext } from './world/sceneSetup.js';
 import { buildCity } from './world/cityBuilder.js';
 import { ParticleSystem } from './world/particles.js';
+import { SkidMarks } from './world/skidMarks.js';
+import { buildTrack } from './world/trackBuilder.js';
 import { PedestrianManager } from './world/pedestrians.js';
 
 import { PlayerVehicle } from './vehicles/playerVehicle.js';
@@ -76,7 +78,9 @@ function bootstrap() {
     timeMode: snap.settings.timeMode,
   });
   const city = buildCity(sceneContext.scene);
+  const track = buildTrack(sceneContext.scene);
   const particles = new ParticleSystem(sceneContext.scene);
+  const skidMarks = new SkidMarks(sceneContext.scene);
 
   // 3. Player Vehicle, AI Traffic & Camera
   const playerVehicle = new PlayerVehicle(
@@ -87,6 +91,7 @@ function bootstrap() {
     snap.selectedCar,
     gameState.getEffectiveCarStats(snap.selectedCar)
   );
+  playerVehicle.skidMarks = skidMarks;
   const aiTraffic = new AITrafficManager(sceneContext.scene, city, eventBus, {
     civilianCount: 16,
   });
@@ -110,16 +115,18 @@ function bootstrap() {
   const menuManager = new MenuManager(menuRoot, eventBus, gameState);
 
   // 5. High-level Game Mode State Machine
-  // Modes: 'title' | 'freeroam' | 'mission' | 'missions' | 'garage' | 'paused' | 'result'
+  // Modes: 'title' | 'freeroam' | 'track' | 'mission' | 'missions' | 'garage' | 'paused' | 'result'
   let mode = 'title';
   let returnMode = 'title'; // Where to return when closing 'missions' or 'garage' via Esc
   let lastMissionId = null;
   let previewingCarId = null;
   let driftScoreBuffer = 0;
   let lastMenuTimeKey = '';
+  let currentWorld = 'city'; // 'city' | 'track' (drift circuit)
 
   function syncTimeOfDay(nightFactor, forceMenuSync = false) {
     if (typeof city.setNightFactor === 'function') city.setNightFactor(nightFactor);
+    track.setNightFactor(nightFactor);
     if (typeof particles.setNightFactor === 'function') particles.setNightFactor(nightFactor);
     if (typeof playerVehicle.setNightFactor === 'function')
       playerVehicle.setNightFactor(nightFactor);
@@ -138,6 +145,12 @@ function bootstrap() {
   }
 
   function applyTimeMode(nextMode, showFeedback = true) {
+    if (currentWorld === 'track') {
+      // Track is fixed to daytime: only remember the choice for the city
+      gameState.setTimeMode(nextMode);
+      if (showFeedback) hudManager.showToast('DRIFT TRACK IS DAYTIME ONLY', 'amber', 1.8);
+      return sceneContext.getTimeInfo();
+    }
     sceneContext.setTimeMode(nextMode);
     const savedMode = gameState.setTimeMode(nextMode);
     const nightFactor = sceneContext.updateTimeOfDay(0);
@@ -154,6 +167,10 @@ function bootstrap() {
   }
 
   function handleCycleTimeMode() {
+    if (currentWorld === 'track') {
+      hudManager.showToast('DRIFT TRACK IS DAYTIME ONLY', 'amber', 1.8);
+      return;
+    }
     applyTimeMode(sceneContext.cycleTimeMode(), true);
   }
 
@@ -169,7 +186,36 @@ function bootstrap() {
   }
 
   function isDrivingMode(m) {
-    return m === 'freeroam' || m === 'mission';
+    return m === 'freeroam' || m === 'track' || m === 'mission';
+  }
+
+  /** Driving mode to resume in: active mission, the drift track, or city free roam. */
+  function cruiseMode() {
+    if (missionManager.getActiveMissionState()) return 'mission';
+    return currentWorld === 'track' ? 'track' : 'freeroam';
+  }
+
+  /** Swaps the active driving world (city <-> drift track) and respawns the player there. */
+  function enterWorld(next) {
+    if (next === currentWorld) return;
+    currentWorld = next;
+    const onTrack = next === 'track';
+    const world = onTrack ? track : city;
+    city.setVisible(!onTrack);
+    track.setVisible(onTrack);
+    aiTraffic.setSuspended(onTrack);
+    pedestrians.setSuspended(onTrack);
+    if (onTrack) aiTraffic.setFreeRoamPolice(false);
+    playerVehicle.city = world;
+    playerVehicle.reset(world.spawnPoint);
+    particles.clear();
+    skidMarks.clear();
+    // The circuit is always daytime (clear view, no rain); the city restores the saved sky setting
+    sceneContext.setTimeMode(onTrack ? 'day' : gameState.getSnapshot().settings.timeMode);
+    syncTimeOfDay(sceneContext.updateTimeOfDay(0), true);
+    if (onTrack) hudManager.setWorld(world, 'DRIFT TRACK', 'Esc to pause · R to reset');
+    else hudManager.setWorld(world);
+    cameraController.snapToTarget(playerVehicle.getState());
   }
 
   function setMode(nextMode, screenData = null) {
@@ -185,11 +231,11 @@ function bootstrap() {
       if (isDrivingMode(prevMode)) {
         returnMode = prevMode;
       } else if (prevMode === 'paused') {
-        returnMode = missionManager.getActiveMissionState() ? 'mission' : 'freeroam';
+        returnMode = cruiseMode();
       } else if (prevMode === 'title') {
         returnMode = 'title';
       } else if (prevMode === 'result' || prevMode === 'busted') {
-        returnMode = 'freeroam';
+        returnMode = currentWorld === 'track' ? 'track' : 'freeroam';
       }
     }
 
@@ -203,6 +249,12 @@ function bootstrap() {
       nextMode = 'freeroam';
     }
 
+    // Driving worlds: the drift track only for 'track'; city for everything city-based
+    if (nextMode === 'track') enterWorld('track');
+    else if (nextMode === 'freeroam' || nextMode === 'mission' || nextMode === 'title') {
+      enterWorld('city');
+    }
+
     mode = nextMode;
     input.setDrivingActive(isDrivingMode(mode));
 
@@ -214,7 +266,13 @@ function bootstrap() {
     // Most Wanted free-roam police: active only while cruising (kept alive through pause/busted).
     if (mode === 'freeroam') {
       aiTraffic.setFreeRoamPolice(true);
-    } else if (mode === 'title' || mode === 'garage' || mode === 'missions' || mode === 'result') {
+    } else if (
+      mode === 'title' ||
+      mode === 'track' ||
+      mode === 'garage' ||
+      mode === 'missions' ||
+      mode === 'result'
+    ) {
       aiTraffic.setFreeRoamPolice(false);
     }
 
@@ -237,6 +295,7 @@ function bootstrap() {
         menuManager.showScreen('missions', { missions: missionManager.getMissions() });
         break;
 
+      case 'track':
       case 'freeroam':
         cameraController.setMode(driveCameraMode);
         menuManager.showScreen('none');
@@ -286,9 +345,11 @@ function bootstrap() {
     lastMissionId = missionId;
     // Missions own the police: drop any free-roam heat before the contract configures pursuit.
     aiTraffic.setFreeRoamPolice(false);
+    enterWorld('city'); // contracts always run in the city (no-op when already there)
     const started = missionManager.startMission(missionId, playerVehicle, aiTraffic);
     if (started) {
       particles.clear();
+      skidMarks.clear();
       setMode('mission');
       cameraController.snapToTarget(playerVehicle.getState());
     }
@@ -326,8 +387,18 @@ function bootstrap() {
       if (missionManager.getActiveMissionState()) {
         missionManager.abortMission(aiTraffic);
       }
-      setMode('freeroam');
+      setMode(mode === 'garage' && currentWorld === 'track' ? 'track' : 'freeroam');
       hudManager.showToast('FREE ROAM · PRESS N FOR CONTRACTS', 'cyan', 2.4);
+    }),
+
+    eventBus.on('ui:driftTrack', () => {
+      audio.unlock();
+      audio.playUIClick();
+      if (missionManager.getActiveMissionState()) {
+        missionManager.abortMission(aiTraffic);
+      }
+      setMode('track');
+      hudManager.showToast('DRIFT TRACK · ESC TO PAUSE', 'cyan', 2.4);
     }),
 
     eventBus.on('ui:openScreen', ({ screen } = {}) => {
@@ -349,8 +420,7 @@ function bootstrap() {
     eventBus.on('ui:resume', () => {
       audio.unlock();
       audio.playUIClick();
-      const hasMission = Boolean(missionManager.getActiveMissionState());
-      setMode(hasMission ? 'mission' : 'freeroam');
+      setMode(cruiseMode());
     }),
 
     eventBus.on('ui:restartMission', () => {
@@ -625,8 +695,7 @@ function bootstrap() {
         if (isDrivingMode(mode)) {
           setMode('paused');
         } else if (mode === 'paused') {
-          const hasMission = Boolean(missionManager.getActiveMissionState());
-          setMode(hasMission ? 'mission' : 'freeroam');
+          setMode(cruiseMode());
         } else if (mode === 'missions' || mode === 'garage') {
           setMode(returnMode);
         }
@@ -642,7 +711,7 @@ function bootstrap() {
           handleResetVehicle();
         }
 
-        if (input.consumeAction('missions')) {
+        if (input.consumeAction('missions') && mode !== 'track') {
           setMode('missions');
         }
       }
@@ -652,22 +721,29 @@ function bootstrap() {
         const nightFactor = sceneContext.updateTimeOfDay(dt);
         const timeInfo = syncTimeOfDay(nightFactor);
 
+        const onTrack = mode === 'track';
         playerVehicle.update(dt, input, true);
         let playerState = playerVehicle.getState();
 
-        aiTraffic.update(dt, playerState, playerVehicle);
-        playerState = playerVehicle.getState();
-        missionManager.update(dt, playerState, aiTraffic);
-        const aiVehicles = aiTraffic.getVehiclesForMinimap();
-        pedestrians.update(dt, { playerState, vehicles: aiVehicles });
-        city.update(dt, elapsed);
+        // The drift track has no traffic, pedestrians, police or contracts
+        let aiVehicles = [];
+        if (!onTrack) {
+          aiTraffic.update(dt, playerState, playerVehicle);
+          playerState = playerVehicle.getState();
+          missionManager.update(dt, playerState, aiTraffic);
+          aiVehicles = aiTraffic.getVehiclesForMinimap();
+          pedestrians.update(dt, { playerState, vehicles: aiVehicles });
+        }
+        (onTrack ? track : city).update(dt, elapsed);
         particles.update(dt, playerState);
 
         cameraController.update(dt, playerState, false);
         sceneContext.updateShadowFocus(playerState.x, playerState.z);
 
-        const missionState = missionManager.getActiveMissionState(playerState);
-        const policeIntensity = aiTraffic.getPoliceIntensity(playerState.x, playerState.z);
+        const missionState = onTrack ? null : missionManager.getActiveMissionState(playerState);
+        const policeIntensity = onTrack
+          ? 0
+          : aiTraffic.getPoliceIntensity(playerState.x, playerState.z);
 
         audio.update(dt, {
           active: true,
@@ -684,8 +760,8 @@ function bootstrap() {
           missionState,
           trafficVehicles: aiVehicles,
           heatState: aiTraffic.getHeatState(),
-          roadblocks: aiTraffic.getRoadblocksForMinimap(),
-          pedestrians: pedestrians.getPedestriansForMinimap(),
+          roadblocks: onTrack ? [] : aiTraffic.getRoadblocksForMinimap(),
+          pedestrians: onTrack ? [] : pedestrians.getPedestriansForMinimap(),
           gameState: gameState.getSnapshot(),
           fps: loop.getFPS(),
           muted: audio.isMuted(),
@@ -748,6 +824,8 @@ function bootstrap() {
     pedestrians.dispose();
     playerVehicle.dispose();
     particles.dispose();
+    skidMarks.dispose();
+    track.dispose();
     city.dispose();
     audio.dispose();
     input.dispose();

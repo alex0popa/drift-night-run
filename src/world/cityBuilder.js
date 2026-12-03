@@ -1674,6 +1674,9 @@ export function buildCity(scene) {
     getNearestRoadPoint,
     setNightFactor,
     update,
+    setVisible(visible) {
+      cityGroup.visible = Boolean(visible);
+    },
     dispose,
   };
 }
