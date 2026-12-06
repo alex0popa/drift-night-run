@@ -96,6 +96,14 @@ export class PlayerVehicle {
   }
 
   /**
+   * Updates the active map reference when switching cities.
+   * @param {object} city
+   */
+  setCity(city) {
+    this.city = city;
+  }
+
+  /**
    * Hot-swaps the 3D car model and updates effective physics & customization parameters.
    */
   setCar(carId, effectiveStats = null) {

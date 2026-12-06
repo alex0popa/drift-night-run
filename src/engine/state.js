@@ -218,6 +218,12 @@ export const UPGRADE_LABELS = Object.freeze({
 
 export const TIME_MODES = Object.freeze(['auto', 'day', 'sunset', 'night']);
 
+export const MAP_IDS = Object.freeze(['neon_city', 'ghisalba']);
+
+export function isValidMapId(mapId) {
+  return typeof mapId === 'string' && MAP_IDS.includes(mapId);
+}
+
 function createDefaultUpgrades() {
   const upgrades = {};
   for (const id of CAR_IDS) {
@@ -232,6 +238,7 @@ export function createDefaultState() {
     reputation: 0,
     ownedCars: ['specter'],
     selectedCar: 'specter',
+    selectedMap: 'neon_city',
     upgrades: createDefaultUpgrades(),
     customization: createDefaultCustomizations(),
     completedMissions: [],
@@ -290,6 +297,7 @@ function sanitizeLoadedState(raw) {
 
   const selectedCar =
     isValidCarId(raw.selectedCar) && ownedSet.has(raw.selectedCar) ? raw.selectedCar : 'specter';
+  const selectedMap = isValidMapId(raw.selectedMap) ? raw.selectedMap : 'neon_city';
 
   const upgrades = createDefaultUpgrades();
   if (raw.upgrades && typeof raw.upgrades === 'object') {
@@ -343,6 +351,7 @@ function sanitizeLoadedState(raw) {
     reputation: clampInt(raw.reputation, 0, 9999999, def.reputation),
     ownedCars: Array.from(ownedSet),
     selectedCar,
+    selectedMap,
     upgrades,
     customization,
     completedMissions,
@@ -663,6 +672,14 @@ export class GameState {
     const normalized = TIME_MODES.includes(mode) ? mode : 'auto';
     if (this.data.settings.timeMode === normalized) return normalized;
     this.data.settings.timeMode = normalized;
+    this._notify();
+    return normalized;
+  }
+
+  selectMap(mapId) {
+    const normalized = isValidMapId(mapId) ? mapId : 'neon_city';
+    if (this.data.selectedMap === normalized) return normalized;
+    this.data.selectedMap = normalized;
     this._notify();
     return normalized;
   }

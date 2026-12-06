@@ -98,4 +98,58 @@ describe('RoadGraph indexing, BFS routing & non-U-turn navigation', () => {
       assert.notEqual(next, prev, 'Should never U-turn at a 4-way intersection');
     }
   });
+
+  it('propagates per-edge neighborWidths (falling back to maxWidth) and delegates city.hasLineOfSight', () => {
+    const city = {
+      roadIntersections: [
+        { id: 'a', x: 0, z: 0, maxWidth: 10.5, neighbors: ['b'], neighborWidths: [6.8] },
+        {
+          id: 'b',
+          x: 40,
+          z: 0,
+          maxWidth: 10.5,
+          neighbors: ['a', 'c'],
+          neighborWidths: [6.8, 10.5],
+        },
+        { id: 'c', x: 80, z: 30, maxWidth: 10.5, neighbors: ['b'], neighborWidths: [10.5] },
+      ],
+      colliders: [],
+      hasLineOfSightCalls: 0,
+      hasLineOfSight(x1, z1, x2, z2) {
+        this.hasLineOfSightCalls += 1;
+        return x1 + z1 + x2 + z2 >= 0;
+      },
+    };
+    const graph = new RoadGraph(city);
+    const eAB = graph.getEdge(0, 1);
+    const eBC = graph.getEdge(1, 2);
+    assert.equal(eAB.width, 6.8, 'Narrow residential link between arterials must keep 6.8m width');
+    assert.equal(eBC.width, 10.5);
+
+    assert.equal(hasLineOfSight(0, 0, 10, 10, city), true);
+    assert.equal(hasLineOfSight(-10, -10, -5, -5, city), false);
+    assert.equal(city.hasLineOfSightCalls, 2);
+  });
+
+  it('handles short (<8m) and non-90-degree edges safely in computeIntersectionArc and reanchor', () => {
+    const city = {
+      roadIntersections: [
+        { id: 'n0', x: 0, z: 0, maxWidth: 6.8, neighbors: ['n1'] },
+        { id: 'n1', x: 6, z: 0, maxWidth: 6.8, neighbors: ['n0', 'n2'] },
+        { id: 'n2', x: 10, z: 4.5, maxWidth: 6.8, neighbors: ['n1'] },
+      ],
+      colliders: [],
+    };
+    const graph = new RoadGraph(city);
+    const arc = {};
+    const ok = graph.computeIntersectionArc(0, 1, 2, 1.5, arc);
+    assert.equal(ok, true);
+    assert.ok(Number.isFinite(arc.arcLen) && arc.arcLen > 0);
+    assert.ok(Number.isFinite(arc.p0x) && Number.isFinite(arc.p1x) && Number.isFinite(arc.p2x));
+
+    const out = {};
+    const anchored = graph.reanchor(3, 1.5, 0, 1.5, out);
+    assert.equal(anchored, true);
+    assert.ok(out.fromIdx >= 0 && out.toIdx >= 0);
+  });
 });

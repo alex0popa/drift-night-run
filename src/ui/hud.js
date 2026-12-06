@@ -336,7 +336,7 @@ export class HUDManager {
         <div class="hud-bottom-left">
           <div class="glass-panel minimap-wrap">
             <div class="minimap-header">
-              <span>NEON DISTRICT</span>
+              <span data-minimap-title>NEON DISTRICT</span>
               <span class="minimap-north">▲ N</span>
             </div>
             <div class="minimap-frame">
@@ -649,12 +649,20 @@ export class HUDManager {
     this._bus?.emit('ui:clearVirtualInput');
   }
 
+  setCity(city) {
+    this._city = city;
+    this._trailHead = 0;
+    this._trailCount = 0;
+    this._currentStreetName = '';
+    this._streetQueryTimer = 0;
+    this._buildStaticMinimap();
+  }
+
   _initMinimap() {
     this._mapCanvas = this._els.minimap;
     this._mapCtx = this._mapCanvas.getContext('2d');
     this._mapSize = this._mapCanvas.width; // 368px internal resolution for crisp 2x rendering
     this._mapPad = 14;
-    this._boundsHalf = this._city?.mapBounds?.halfSize || CITY_CONFIG.WORLD_HALF_SIZE;
 
     // Cache static minimap vision-cone gradients once (avoid per-frame allocations)
     if (this._mapCtx) {
@@ -676,91 +684,187 @@ export class HUDManager {
       this._gradPlayerCone.addColorStop(1, 'rgba(0, 240, 255, 0)');
     }
 
-    // Pre-render static high-contrast road grid & blocks onto an offscreen canvas
+    this._buildStaticMinimap();
+  }
+
+  _buildStaticMinimap() {
+    const titleEl = this._container.querySelector('[data-minimap-title]');
+    if (titleEl) {
+      titleEl.textContent =
+        this._city?.id === 'neon_city' || !this._city?.name
+          ? 'NEON DISTRICT'
+          : String(this._city.name).toUpperCase();
+    }
+    this._boundsHalf = this._city?.mapBounds?.halfSize || CITY_CONFIG.WORLD_HALF_SIZE;
+    this._isLargeMap = Boolean(this._city?.isLargeMap || this._boundsHalf > 320);
+    this._radarHalfSpan = 220; // 440m x 440m live radar window on large maps
+
+    const hasGraphRoads =
+      Array.isArray(this._city?.roadSegments) && this._city.roadSegments.length > 0;
+
+    // Pre-render static high-contrast road map onto an offscreen canvas
+    const staticSize = this._isLargeMap ? 1024 : this._mapSize;
+    const staticPad = this._isLargeMap ? 24 : this._mapPad;
+    this._staticMapSize = staticSize;
+    this._staticMapPad = staticPad;
+
     this._staticMap = document.createElement('canvas');
-    this._staticMap.width = this._mapSize;
-    this._staticMap.height = this._mapSize;
+    this._staticMap.width = staticSize;
+    this._staticMap.height = staticSize;
     const ctx = this._staticMap.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#050914';
-    ctx.fillRect(0, 0, this._mapSize, this._mapSize);
+    ctx.fillStyle = this._isLargeMap ? '#08111b' : '#050914';
+    ctx.fillRect(0, 0, staticSize, staticSize);
 
-    const usable = this._mapSize - this._mapPad * 2;
+    const usable = staticSize - staticPad * 2;
     const scale = usable / (this._boundsHalf * 2);
-    const toPx = (v) => this._mapPad + (v + this._boundsHalf) * scale;
+    const toPx = (v) => staticPad + (v + this._boundsHalf) * scale;
 
-    const roadW = Math.max(7, CITY_CONFIG.ROAD_WIDTH * scale);
-    ctx.fillStyle = '#1b2848';
-    const gridCount = CITY_CONFIG.GRID_COUNT;
-    const cell = CITY_CONFIG.CELL_SIZE;
-    const first = toPx(-3 * cell);
-    const last = toPx(3 * cell);
-    const span = last - first;
+    if (hasGraphRoads) {
+      // Optional water features (e.g. Serio river)
+      const waterPolys = this._city?.waterPolygons;
+      if (Array.isArray(waterPolys) && waterPolys.length > 0) {
+        ctx.fillStyle = 'rgba(20, 92, 138, 0.55)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < waterPolys.length; i++) {
+          const poly = waterPolys[i];
+          if (!Array.isArray(poly) || poly.length < 3) continue;
+          ctx.beginPath();
+          ctx.moveTo(toPx(poly[0][0]), toPx(poly[0][1]));
+          for (let j = 1; j < poly.length; j++) {
+            ctx.lineTo(toPx(poly[j][0]), toPx(poly[j][1]));
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
 
-    for (let i = 0; i <= gridCount; i++) {
-      const coord = (i - 3) * cell;
-      const p = toPx(coord);
-      ctx.fillRect(p - roadW * 0.5, first - roadW * 0.5, roadW, span + roadW);
-      ctx.fillRect(first - roadW * 0.5, p - roadW * 0.5, span + roadW, roadW);
-    }
+      // Building footprints / urban blocks
+      const blocks = this._city?.blocks;
+      if (Array.isArray(blocks) && blocks.length > 0) {
+        ctx.fillStyle = 'rgba(24, 38, 64, 0.85)';
+        ctx.strokeStyle = 'rgba(110, 165, 220, 0.22)';
+        ctx.lineWidth = 0.8;
+        for (let i = 0; i < blocks.length; i++) {
+          const b = blocks[i];
+          if (typeof b.cx === 'number' && typeof b.halfW === 'number') {
+            ctx.save();
+            ctx.translate(toPx(b.cx), toPx(b.cz));
+            if (b.angle) ctx.rotate(b.angle);
+            const w = Math.max(1.5, b.halfW * 2 * scale);
+            const h = Math.max(1.5, b.halfD * 2 * scale);
+            ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+            ctx.restore();
+          } else if (typeof b.minX === 'number') {
+            const x1 = toPx(b.minX);
+            const y1 = toPx(b.minZ);
+            const w = Math.max(1.5, (b.maxX - b.minX) * scale);
+            const h = Math.max(1.5, (b.maxZ - b.minZ) * scale);
+            ctx.fillRect(x1, y1, w, h);
+          }
+        }
+      }
 
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.22)';
-    ctx.lineWidth = 1.1;
-    ctx.setLineDash([4, 6]);
-    for (let i = 0; i <= gridCount; i++) {
-      const p = toPx((i - 3) * cell);
-      ctx.beginPath();
-      ctx.moveTo(p, first);
-      ctx.lineTo(p, last);
-      ctx.stroke();
+      // Road segments (base asphalt then subtle centerline on arterials)
+      const segs = this._city.roadSegments;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#223454';
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        ctx.lineWidth = Math.max(2.6, (s.width || 12) * scale);
+        ctx.beginPath();
+        ctx.moveTo(toPx(s.x1), toPx(s.z1));
+        ctx.lineTo(toPx(s.x2), toPx(s.z2));
+        ctx.stroke();
+      }
 
-      ctx.beginPath();
-      ctx.moveTo(first, p);
-      ctx.lineTo(last, p);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-
-    const blocks = this._city?.blocks;
-    ctx.fillStyle = '#0b1224';
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.26)';
-    ctx.lineWidth = 1.1;
-
-    if (Array.isArray(blocks) && blocks.length > 0) {
-      for (let i = 0; i < blocks.length; i++) {
-        const b = blocks[i];
-        const x1 = toPx(b.minX);
-        const y1 = toPx(b.minZ);
-        const w = (b.maxX - b.minX) * scale;
-        const h = (b.maxZ - b.minZ) * scale;
-        ctx.fillRect(x1, y1, w, h);
-        ctx.strokeRect(x1 + 0.5, y1 + 0.5, w - 1, h - 1);
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.32)';
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        if (s.roadClass !== 'primary' && s.roadClass !== 'secondary') continue;
+        ctx.lineWidth = Math.max(1.2, (s.width || 14) * scale * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(toPx(s.x1), toPx(s.z1));
+        ctx.lineTo(toPx(s.x2), toPx(s.z2));
+        ctx.stroke();
       }
     } else {
-      const halfBlock = CITY_CONFIG.BLOCK_SIZE * 0.5;
-      for (let bx = 0; bx < gridCount; bx++) {
-        for (let bz = 0; bz < gridCount; bz++) {
-          const cx = (bx - 2.5) * cell;
-          const cz = (bz - 2.5) * cell;
-          const x1 = toPx(cx - halfBlock);
-          const y1 = toPx(cz - halfBlock);
-          const s = CITY_CONFIG.BLOCK_SIZE * scale;
-          ctx.fillRect(x1, y1, s, s);
-          ctx.strokeRect(x1 + 0.5, y1 + 0.5, s - 1, s - 1);
+      const roadW = Math.max(7, CITY_CONFIG.ROAD_WIDTH * scale);
+      ctx.fillStyle = '#1b2848';
+      const gridCount = CITY_CONFIG.GRID_COUNT;
+      const cell = CITY_CONFIG.CELL_SIZE;
+      const first = toPx(-3 * cell);
+      const last = toPx(3 * cell);
+      const span = last - first;
+
+      for (let i = 0; i <= gridCount; i++) {
+        const coord = (i - 3) * cell;
+        const p = toPx(coord);
+        ctx.fillRect(p - roadW * 0.5, first - roadW * 0.5, roadW, span + roadW);
+        ctx.fillRect(first - roadW * 0.5, p - roadW * 0.5, span + roadW, roadW);
+      }
+
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.22)';
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([4, 6]);
+      for (let i = 0; i <= gridCount; i++) {
+        const p = toPx((i - 3) * cell);
+        ctx.beginPath();
+        ctx.moveTo(p, first);
+        ctx.lineTo(p, last);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(first, p);
+        ctx.lineTo(last, p);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      const blocks = this._city?.blocks;
+      ctx.fillStyle = '#0b1224';
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.26)';
+      ctx.lineWidth = 1.1;
+
+      if (Array.isArray(blocks) && blocks.length > 0) {
+        for (let i = 0; i < blocks.length; i++) {
+          const b = blocks[i];
+          const x1 = toPx(b.minX);
+          const y1 = toPx(b.minZ);
+          const w = (b.maxX - b.minX) * scale;
+          const h = (b.maxZ - b.minZ) * scale;
+          ctx.fillRect(x1, y1, w, h);
+          ctx.strokeRect(x1 + 0.5, y1 + 0.5, w - 1, h - 1);
+        }
+      } else {
+        const halfBlock = CITY_CONFIG.BLOCK_SIZE * 0.5;
+        for (let bx = 0; bx < gridCount; bx++) {
+          for (let bz = 0; bz < gridCount; bz++) {
+            const cx = (bx - 2.5) * cell;
+            const cz = (bz - 2.5) * cell;
+            const x1 = toPx(cx - halfBlock);
+            const y1 = toPx(cz - halfBlock);
+            const s = CITY_CONFIG.BLOCK_SIZE * scale;
+            ctx.fillRect(x1, y1, s, s);
+            ctx.strokeRect(x1 + 0.5, y1 + 0.5, s - 1, s - 1);
+          }
         }
       }
     }
 
     ctx.strokeStyle = 'rgba(255, 42, 133, 0.36)';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(this._mapPad, this._mapPad, usable, usable);
+    ctx.strokeRect(staticPad, staticPad, usable, usable);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    const mid = this._mapSize * 0.5;
-    ctx.fillRect(mid - 1, this._mapSize - this._mapPad, 2, 5);
-    ctx.fillRect(this._mapPad - 5, mid - 1, 5, 2);
-    ctx.fillRect(this._mapSize - this._mapPad, mid - 1, 5, 2);
+    const mid = staticSize * 0.5;
+    ctx.fillRect(mid - 1, staticSize - staticPad, 2, 5);
+    ctx.fillRect(staticPad - 5, mid - 1, 5, 2);
+    ctx.fillRect(staticSize - staticPad, mid - 1, 5, 2);
   }
 
   setVisible(visible) {
@@ -1254,12 +1358,131 @@ export class HUDManager {
     const size = this._mapSize;
     const pad = this._mapPad;
     const usable = size - pad * 2;
-    const scale = usable / (this._boundsHalf * 2);
-    const toPx = (v) => pad + (v + this._boundsHalf) * scale;
     const reduceMotion = Boolean(this._reducedMotionQuery?.matches);
 
-    // Blit pre-rendered static city grid
-    ctx.drawImage(this._staticMap, 0, 0);
+    let scale;
+    let toPxX;
+    let toPxY;
+
+    if (this._isLargeMap && playerState) {
+      const halfSpan = this._radarHalfSpan || 220;
+      const cx = playerState.x;
+      const cz = playerState.z;
+      scale = usable / (halfSpan * 2);
+      const mid = size * 0.5;
+      toPxX = (wx) => mid + (wx - cx) * scale;
+      toPxY = (wz) => mid + (wz - cz) * scale;
+
+      // Clear background and blit cropped region from high-res static map
+      ctx.fillStyle = '#08111b';
+      ctx.fillRect(0, 0, size, size);
+
+      const sSize = this._staticMapSize || this._staticMap.width;
+      const sPad = this._staticMapPad || 24;
+      const sUsable = sSize - sPad * 2;
+      const sScale = sUsable / (this._boundsHalf * 2);
+      const sx = sPad + (cx - halfSpan + this._boundsHalf) * sScale;
+      const sy = sPad + (cz - halfSpan + this._boundsHalf) * sScale;
+      const sw = halfSpan * 2 * sScale;
+      const sh = sw;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad, pad, usable, usable);
+      ctx.clip();
+      ctx.drawImage(this._staticMap, sx, sy, sw, sh, pad, pad, usable, usable);
+
+      // Street name labels inside visible radar window (screen-space deduplicated for crispness)
+      const labels = this._city?.roadLabels;
+      if (Array.isArray(labels) && labels.length > 0) {
+        ctx.font = '600 10px "Space Grotesk", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const placed = [];
+        const minLabelDistX = 76;
+        const minLabelDistY = 22;
+
+        for (let i = 0; i < labels.length && placed.length < 7; i++) {
+          const lb = labels[i];
+          const lx = toPxX(lb.x);
+          const ly = toPxY(lb.z);
+          if (lx < pad + 32 || lx > size - pad - 32 || ly < pad + 18 || ly > size - pad - 32) {
+            continue;
+          }
+          let overlaps = false;
+          for (let j = 0; j < placed.length; j++) {
+            if (
+              Math.abs(lx - placed[j][0]) < minLabelDistX &&
+              Math.abs(ly - placed[j][1]) < minLabelDistY
+            ) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (overlaps) continue;
+          placed.push([lx, ly]);
+
+          const shortName = lb.name.length > 18 ? `${lb.name.slice(0, 17)}…` : lb.name;
+          const tw = ctx.measureText(shortName).width;
+          ctx.fillStyle = 'rgba(5, 10, 22, 0.72)';
+          ctx.fillRect(lx - tw * 0.5 - 4, ly - 7, tw + 8, 14);
+          ctx.fillStyle = lb.priority >= 3 ? '#7ee8ff' : 'rgba(218, 232, 255, 0.85)';
+          ctx.fillText(shortName, lx, ly + 0.5);
+        }
+      }
+
+      // Landmarks (e.g. Chiesa di San Lorenzo) — deduplicated in screen space to prevent overlaps
+      const landmarks = this._city?.landmarks;
+      if (Array.isArray(landmarks) && landmarks.length > 0) {
+        ctx.font = '700 10px "Space Grotesk", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const placedLm = [];
+        for (let i = 0; i < landmarks.length; i++) {
+          const lm = landmarks[i];
+          const lx = toPxX(lm.x);
+          const ly = toPxY(lm.z);
+          if (lx < pad + 12 || lx > size - pad - 12 || ly < pad + 12 || ly > size - pad - 24) {
+            continue;
+          }
+          let overlaps = false;
+          for (let j = 0; j < placedLm.length; j++) {
+            const prev = placedLm[j];
+            if (
+              (prev.cat === lm.cat && Math.hypot(lx - prev.lx, ly - prev.ly) < 42) ||
+              (Math.abs(lx - prev.lx) < 64 && Math.abs(ly - prev.ly) < 18)
+            ) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (overlaps) continue;
+          placedLm.push({ lx, ly, cat: lm.cat });
+
+          // Golden landmark marker
+          ctx.fillStyle = '#ffb800';
+          ctx.beginPath();
+          ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          const lbl = lm.name || 'Chiesa';
+          const tw = ctx.measureText(lbl).width;
+          ctx.fillStyle = 'rgba(24, 16, 6, 0.82)';
+          ctx.fillRect(lx - tw * 0.5 - 5, ly - 19, tw + 10, 14);
+          ctx.fillStyle = '#ffd56b';
+          ctx.fillText(lbl, lx, ly - 11.5);
+        }
+      }
+    } else {
+      scale = usable / (this._boundsHalf * 2);
+      toPxX = (v) => pad + (v + this._boundsHalf) * scale;
+      toPxY = toPxX;
+      // Blit pre-rendered static city grid
+      ctx.drawImage(this._staticMap, 0, 0);
+    }
 
     // 1. Pedestrians (tiny dots on sidewalks/crosswalks)
     if (Array.isArray(pedestrians) && pedestrians.length > 0) {
@@ -1268,8 +1491,9 @@ export class HUDManager {
       for (let i = 0; i < pedestrians.length; i++) {
         const p = pedestrians[i];
         if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
-        const px = toPx(p.x);
-        const py = toPx(p.z);
+        const px = toPxX(p.x);
+        const py = toPxY(p.z);
+        if (px < pad - 4 || px > size - pad + 4 || py < pad - 4 || py > size - pad + 4) continue;
         ctx.moveTo(px + 1.45, py);
         ctx.arc(px, py, 1.45, 0, Math.PI * 2);
       }
@@ -1281,8 +1505,10 @@ export class HUDManager {
       for (let i = 0; i < roadblocks.length; i++) {
         const rb = roadblocks[i];
         if (!rb || !Number.isFinite(rb.x) || !Number.isFinite(rb.z)) continue;
-        const rx = toPx(rb.x);
-        const ry = toPx(rb.z);
+        const rx = toPxX(rb.x);
+        const ry = toPxY(rb.z);
+        if (rx < pad - 20 || rx > size - pad + 20 || ry < pad - 20 || ry > size - pad + 20)
+          continue;
         const barW = Math.max(10, (rb.width || 14) * scale);
         const heading = rb.heading || 0;
 
@@ -1312,8 +1538,10 @@ export class HUDManager {
       for (let i = 0; i < trafficVehicles.length; i++) {
         const v = trafficVehicles[i];
         if (!v || !Number.isFinite(v.x) || !Number.isFinite(v.z)) continue;
-        const vx = toPx(v.x);
-        const vy = toPx(v.z);
+        const vx = toPxX(v.x);
+        const vy = toPxY(v.z);
+        if (vx < pad - 24 || vx > size - pad + 24 || vy < pad - 24 || vy > size - pad + 24)
+          continue;
 
         if (isPoliceType(v.type)) {
           const heading = v.heading || 0;
@@ -1365,16 +1593,23 @@ export class HUDManager {
       }
     }
 
-    // 4. Mission targets / beacons with smooth dual-wave pulse
+    // 4. Mission targets / beacons with smooth dual-wave pulse (clamped to radar edge if off-screen)
     if (missionState && Array.isArray(missionState.allTargets)) {
       const phase1 = reduceMotion ? 0.25 : (this._pulseTime * 1.15) % 1;
       const phase2 = reduceMotion ? 0.65 : (this._pulseTime * 1.15 + 0.5) % 1;
+      const minEdge = pad + 8;
+      const maxEdge = size - pad - 8;
 
       for (let i = 0; i < missionState.allTargets.length; i++) {
         const t = missionState.allTargets[i];
         if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.z)) continue;
-        const tx = toPx(t.x);
-        const ty = toPx(t.z);
+        const rawTx = toPxX(t.x);
+        const rawTy = toPxY(t.z);
+        const isOffRadar =
+          this._isLargeMap &&
+          (rawTx < minEdge || rawTx > maxEdge || rawTy < minEdge || rawTy > maxEdge);
+        const tx = isOffRadar ? Math.max(minEdge, Math.min(maxEdge, rawTx)) : rawTx;
+        const ty = isOffRadar ? Math.max(minEdge, Math.min(maxEdge, rawTy)) : rawTy;
 
         let color = '#00f0ff';
         if (t.type === 'pickup') color = '#ff2a85';
@@ -1424,14 +1659,14 @@ export class HUDManager {
           const radius = Math.max(1.2, 3.6 * (1 - i / this._trailCount));
           ctx.fillStyle = `rgba(0, 240, 255, ${alpha.toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(toPx(pt.x), toPx(pt.z), radius, 0, Math.PI * 2);
+          ctx.arc(toPxX(pt.x), toPxY(pt.z), radius, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
       }
 
-      const px = toPx(playerState.x);
-      const py = toPx(playerState.z);
+      const px = toPxX(playerState.x);
+      const py = toPxY(playerState.z);
       const heading = playerState.heading || 0;
 
       ctx.save();
@@ -1467,6 +1702,38 @@ export class HUDManager {
       ctx.shadowBlur = 0;
       ctx.fill();
       ctx.restore();
+    }
+
+    if (this._isLargeMap && playerState) {
+      // Live current street name banner at bottom of radar
+      this._streetQueryTimer = (this._streetQueryTimer || 0) - 0.016;
+      if (this._streetQueryTimer <= 0 && typeof this._city?.getNearestRoadPoint === 'function') {
+        this._streetQueryTimer = 0.25;
+        const nearest = this._city.getNearestRoadPoint(playerState.x, playerState.z);
+        this._currentStreetName = nearest?.streetName || this._city?.name || '';
+      }
+
+      if (this._currentStreetName) {
+        ctx.font = '700 11px "Space Grotesk", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const label = this._currentStreetName.toUpperCase();
+        const tw = Math.min(usable - 16, ctx.measureText(label).width + 16);
+        const bx = size * 0.5 - tw * 0.5;
+        const by = size - pad - 22;
+        ctx.fillStyle = 'rgba(5, 10, 22, 0.86)';
+        ctx.fillRect(bx, by, tw, 18);
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 17);
+        ctx.fillStyle = '#eaf6ff';
+        ctx.fillText(label, size * 0.5, by + 9.5, usable - 22);
+      }
+
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pad, pad, usable, usable);
     }
   }
 

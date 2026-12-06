@@ -358,7 +358,7 @@ function getPhaseName(hours) {
 }
 
 function createSkyDome() {
-  const geometry = new THREE.SphereGeometry(415, 32, 20);
+  const geometry = new THREE.SphereGeometry(720, 32, 20);
   const material = new THREE.ShaderMaterial({
     vertexShader: SKY_VERTEX_SHADER,
     fragmentShader: SKY_FRAGMENT_SHADER,
@@ -429,7 +429,7 @@ export function createSceneContext(canvas, options = {}) {
   // 3. Camera
   const initWidth = Math.max(1, window.innerWidth);
   const initHeight = Math.max(1, window.innerHeight);
-  const camera = new THREE.PerspectiveCamera(62, initWidth / initHeight, 0.3, 450);
+  const camera = new THREE.PerspectiveCamera(62, initWidth / initHeight, 0.3, 780);
   camera.position.set(0, 6, 72);
 
   // 4. Lighting Rig
