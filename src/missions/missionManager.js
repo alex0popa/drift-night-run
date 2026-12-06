@@ -5,8 +5,68 @@
 
 import * as THREE from 'three';
 import { CITY_CONFIG } from '../engine/state.js';
+import { GHISALBA_DATA } from '../world/maps/ghisalbaData.js';
 
 const P = CITY_CONFIG.PALETTE;
+
+function snapGhisalbaPoint(targetX, targetZ, extra = {}) {
+  const nodes = GHISALBA_DATA.nodes;
+  let best = nodes[0] || [0, 0];
+  let bestD2 = Infinity;
+  for (let i = 0; i < nodes.length; i++) {
+    const dx = nodes[i][0] - targetX;
+    const dz = nodes[i][1] - targetZ;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      best = nodes[i];
+    }
+  }
+  return Object.freeze({ x: best[0], z: best[1], ...extra });
+}
+
+function snapGhisalbaStart(targetX, targetZ, towardX = null, towardZ = null) {
+  const nodes = GHISALBA_DATA.nodes;
+  let bestIdx = 0;
+  let bestD2 = Infinity;
+  for (let i = 0; i < nodes.length; i++) {
+    const dx = nodes[i][0] - targetX;
+    const dz = nodes[i][1] - targetZ;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      bestIdx = i;
+    }
+  }
+  const [px, pz] = nodes[bestIdx] || [0, 0];
+
+  // Align initial heading along an actual incident OSM road segment
+  let heading = 0;
+  let bestDot = -Infinity;
+  const hasDir = typeof towardX === 'number' && typeof towardZ === 'number';
+  const goalDx = hasDir ? towardX - px : 0;
+  const goalDz = hasDir ? towardZ - pz : -1;
+  const goalLen = Math.hypot(goalDx, goalDz) || 1;
+  const gUx = goalDx / goalLen;
+  const gUz = goalDz / goalLen;
+
+  for (let i = 0; i < GHISALBA_DATA.segments.length; i++) {
+    const [a, b] = GHISALBA_DATA.segments[i];
+    let otherIdx = -1;
+    if (a === bestIdx) otherIdx = b;
+    else if (b === bestIdx) otherIdx = a;
+    if (otherIdx < 0) continue;
+    const dx = nodes[otherIdx][0] - px;
+    const dz = nodes[otherIdx][1] - pz;
+    const len = Math.hypot(dx, dz) || 1;
+    const dot = (dx / len) * gUx + (dz / len) * gUz;
+    if (dot > bestDot) {
+      bestDot = dot;
+      heading = Math.round(Math.atan2(-dx, -dz) * 1000) / 1000;
+    }
+  }
+  return Object.freeze({ x: px, y: 0, z: pz, heading });
+}
 
 export const MISSIONS = Object.freeze([
   Object.freeze({
@@ -242,9 +302,163 @@ export const MISSIONS = Object.freeze([
     ]),
     policeCount: 3,
   }),
+  // -------------------------------------------------------------------------
+  // GHISALBA (BG) — Real OSM Map Contracts
+  // -------------------------------------------------------------------------
+  Object.freeze({
+    id: 'g1_ss498_sprint',
+    mapId: 'ghisalba',
+    title: 'Corriere SS498',
+    subtitle: 'Sprint Sud → Nord su Via Provinciale',
+    type: 'delivery',
+    typeLabel: 'EXPRESS DELIVERY',
+    difficulty: 'EASY',
+    repRequired: 0,
+    rewardCredits: 550,
+    rewardRep: 75,
+    timeLimit: 70,
+    preferredTime: 14.0,
+    description:
+      'Attraversa Ghisalba da sud a nord lungo la SS498 e consegna il pacco prima che scada il timer.',
+    startPoint: snapGhisalbaStart(120, 680, -80, -680),
+    targets: Object.freeze([snapGhisalbaPoint(-80, -680, { radius: 14, label: 'Drop Nord' })]),
+    patrolCount: 0,
+  }),
+  Object.freeze({
+    id: 'g2_circuito_ghisalba',
+    mapId: 'ghisalba',
+    title: 'Circuito di Ghisalba',
+    subtitle: '6 Gate tra Centro, Rotonde e Zona Industriale',
+    type: 'checkpoint',
+    typeLabel: 'CHECKPOINT RACE',
+    difficulty: 'MEDIUM',
+    repRequired: 0,
+    rewardCredits: 850,
+    rewardRep: 110,
+    timeLimit: 110,
+    preferredTime: 17.8,
+    description:
+      'Completa un anello ad alta velocità attorno a Piazza Garibaldi, la zona artigianale e la periferia est.',
+    startPoint: snapGhisalbaStart(0, 60, 0, -320),
+    targets: Object.freeze([
+      snapGhisalbaPoint(0, -320, { radius: 14 }),
+      snapGhisalbaPoint(420, -240, { radius: 14 }),
+      snapGhisalbaPoint(520, 220, { radius: 14 }),
+      snapGhisalbaPoint(160, 520, { radius: 14 }),
+      snapGhisalbaPoint(-320, 260, { radius: 14 }),
+      snapGhisalbaPoint(0, 0, { radius: 15 }),
+    ]),
+    patrolCount: 0,
+  }),
+  Object.freeze({
+    id: 'g3_parco_serio_sweep',
+    mapId: 'ghisalba',
+    title: 'Recupero sul Serio',
+    subtitle: '5 Core sparsi per il paese',
+    type: 'pickup',
+    typeLabel: 'DATA RECOVERY',
+    difficulty: 'MEDIUM',
+    repRequired: 80,
+    rewardCredits: 1050,
+    rewardRep: 135,
+    timeLimit: 125,
+    preferredTime: null,
+    description:
+      'Recupera 5 pacchetti dati in ordine libero tra il centro storico, la SS498 e le strade verso il fiume Serio.',
+    startPoint: snapGhisalbaStart(0, 0, -480, -120),
+    targets: Object.freeze([
+      snapGhisalbaPoint(-480, -120, { radius: 13 }),
+      snapGhisalbaPoint(-120, -560, { radius: 13 }),
+      snapGhisalbaPoint(480, -180, { radius: 13 }),
+      snapGhisalbaPoint(360, 480, { radius: 13 }),
+      snapGhisalbaPoint(-340, 420, { radius: 13 }),
+    ]),
+    patrolCount: 0,
+  }),
+  Object.freeze({
+    id: 'g4_fuga_rotonde',
+    mapId: 'ghisalba',
+    title: 'Fuga dalle Rotonde',
+    subtitle: 'Semina 3 Volanti sulla Provinciale',
+    type: 'escape',
+    typeLabel: 'PURSUIT ESCAPE',
+    difficulty: 'HARD',
+    repRequired: 150,
+    rewardCredits: 1450,
+    rewardRep: 180,
+    timeLimit: 55,
+    preferredTime: 22.5,
+    escapeDistance: 105,
+    escapeHoldTime: 8,
+    description:
+      '3 pattuglie ti stanno braccando in centro a Ghisalba. Guadagna >105m di vantaggio per 8s o resisti 55s.',
+    startPoint: snapGhisalbaStart(0, 0, -480, -120),
+    targets: Object.freeze([]),
+    patrolCount: 3,
+  }),
+  Object.freeze({
+    id: 'g5_drift_industriale',
+    mapId: 'ghisalba',
+    title: 'Drift Zona Industriale',
+    subtitle: '2.800 Punti Drift al Tramonto',
+    type: 'drift',
+    typeLabel: 'DRIFT CHALLENGE',
+    difficulty: 'MEDIUM',
+    repRequired: 100,
+    rewardCredits: 1150,
+    rewardRep: 145,
+    timeLimit: 75,
+    preferredTime: 18.4,
+    targetDriftScore: 2800,
+    description:
+      'Sfrutta gli ampi rettilinei e le curve della zona industriale di Ghisalba per totalizzare 2.800 punti drift.',
+    startPoint: snapGhisalbaStart(320, 320),
+    targets: Object.freeze([]),
+    patrolCount: 0,
+  }),
+  Object.freeze({
+    id: 'g6_gauntlet_bassa',
+    mapId: 'ghisalba',
+    title: 'Gauntlet della Bassa',
+    subtitle: '6 Gate Notturni con Inseguimento',
+    type: 'checkpoint',
+    typeLabel: 'GAUNTLET',
+    difficulty: 'EXTREME',
+    repRequired: 300,
+    rewardCredits: 2600,
+    rewardRep: 300,
+    timeLimit: 120,
+    preferredTime: 23.0,
+    description:
+      'Attraversa tutto il territorio di Ghisalba a tutto gas di notte mentre 2 intercettori cercano di fermarti.',
+    startPoint: snapGhisalbaStart(-100, 720, -420, 260),
+    targets: Object.freeze([
+      snapGhisalbaPoint(-420, 260, { radius: 14 }),
+      snapGhisalbaPoint(-480, -340, { radius: 14 }),
+      snapGhisalbaPoint(40, -720, { radius: 14 }),
+      snapGhisalbaPoint(560, -280, { radius: 14 }),
+      snapGhisalbaPoint(480, 440, { radius: 14 }),
+      snapGhisalbaPoint(0, 0, { radius: 15 }),
+    ]),
+    policeCount: 2,
+  }),
 ]);
 
 const MISSION_MAP = new Map(MISSIONS.map((m) => [m.id, m]));
+
+/**
+ * Returns the next unlocked mission on the SAME map as `missionId`, or null.
+ */
+export function getNextMissionForMap(missionId, reputation = 0) {
+  const current = MISSION_MAP.get(missionId);
+  if (!current) return null;
+  const targetMapId = current.mapId || 'neon_city';
+  const sameMap = MISSIONS.filter((m) => (m.mapId || 'neon_city') === targetMapId);
+  const idx = sameMap.findIndex((m) => m.id === missionId);
+  if (idx < 0 || idx + 1 >= sameMap.length) return null;
+  const candidate = sameMap[idx + 1];
+  return reputation >= candidate.repRequired ? candidate : null;
+}
 
 function dist2D(ax, az, bx, bz) {
   const dx = ax - bx;
@@ -526,14 +740,20 @@ export class MissionManager {
     return Math.max(0, mission?.policeCount ?? mission?.patrolCount ?? 0);
   }
 
+  setCity(city) {
+    this._city = city;
+  }
+
   /**
-   * Returns all missions enriched with player progression state.
+   * Returns missions for the active (or specified) map enriched with player progression state.
+   * @param {string | null} [mapId]
    */
-  getMissions() {
+  getMissions(mapId = null) {
+    const targetMapId = mapId || this._city?.id || 'neon_city';
     const snap = this._state
       ? this._state.getSnapshot()
       : { reputation: 0, completedMissions: [], bestTimes: {} };
-    return MISSIONS.map((m) => ({
+    return MISSIONS.filter((m) => (m.mapId || 'neon_city') === targetMapId).map((m) => ({
       ...m,
       unlocked: snap.reputation >= m.repRequired,
       completed: snap.completedMissions.includes(m.id),
@@ -548,6 +768,14 @@ export class MissionManager {
     const mission = MISSION_MAP.get(missionId);
     if (!mission) {
       console.warn(`[MissionManager] Unknown mission id: ${missionId}`);
+      return false;
+    }
+    const activeMapId = this._city?.id || 'neon_city';
+    const missionMapId = mission.mapId || 'neon_city';
+    if (missionMapId !== activeMapId) {
+      console.warn(
+        `[MissionManager] Mission ${missionId} belongs to map "${missionMapId}", active map is "${activeMapId}"`
+      );
       return false;
     }
 

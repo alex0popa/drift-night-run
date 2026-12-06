@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Chiesa di San Lorenzo",
+    "cat": "church",
+    "lat": 45.59414836966659,
+    "lon": 9.753082710155464
+  },
+  {
+    "name": "Poste Italiane",
+    "cat": "post_office",
+    "lat": 45.59571808144253,
+    "lon": 9.758308742270902
+  },
+  {
+    "name": "Eclipse Caffe",
+    "cat": "cafe",
+    "lat": 45.59615853283562,
+    "lon": 9.76017948822048
+  },
+  {
+    "name": "Oratorio Sacro Cuore",
+    "cat": "bar",
+    "lat": 45.593542908592006,
+    "lon": 9.752214918820142
+  },
+  {
+    "name": "Penny Market",
+    "cat": "supermarket",
+    "lat": 45.59043927559404,
+    "lon": 9.756874116099654
+  },
+  {
+    "name": "McDonalds",
+    "cat": "restaurant",
+    "lat": 45.589729567048046,
+    "lon": 9.760064060419515
+  },
+  {
+    "name": "Me gusta",
+    "cat": "fast_food",
+    "lat": 45.59218923126466,
+    "lon": 9.757808283941205
+  },
+  {
+    "name": "Area Feste",
+    "cat": "park",
+    "lat": 45.59680051426751,
+    "lon": 9.752035850010552
+  },
+  {
+    "name": "Parco Cossali",
+    "cat": "park",
+    "lat": 45.5958952973919,
+    "lon": 9.761287457618982
+  },
+  {
+    "name": "OD Store",
+    "cat": "food",
+    "lat": 45.590579759276864,
+    "lon": 9.759054930985906
+  }
+]

@@ -86,13 +86,16 @@ const hooks = registerHooks({
 
 let MISSIONS;
 let MissionManager;
+let getNextMissionForMap;
 try {
-  ({ MISSIONS, MissionManager } = await import('../src/missions/missionManager.js'));
+  ({ MISSIONS, MissionManager, getNextMissionForMap } =
+    await import('../src/missions/missionManager.js'));
 } finally {
   hooks.deregister();
 }
 const { EventBus } = await import('../src/engine/eventBus.js');
 const { GameState } = await import('../src/engine/state.js');
+const { GHISALBA_DATA } = await import('../src/world/maps/ghisalbaData.js');
 
 function withMockStorage(fn) {
   const store = new Map();
@@ -220,6 +223,64 @@ describe('MissionManager lifecycle & rewards', () => {
       manager.abortMission(aiTraffic);
       assert.equal(manager.getActiveMissionState(), null);
       assert.equal(state.getSnapshot().credits, creditsBeforeAbort);
+    });
+  });
+
+  it('partitions missions cleanly by mapId and validates Ghisalba anchors on real OSM nodes', () => {
+    withMockStorage(() => {
+      const { manager } = createMissionHarness();
+      const neonMissions = manager.getMissions('neon_city');
+      const ghisalbaMissions = manager.getMissions('ghisalba');
+
+      assert.equal(neonMissions.length, 10);
+      assert.equal(ghisalbaMissions.length, 6);
+      assert.equal(neonMissions.length + ghisalbaMissions.length, MISSIONS.length);
+
+      manager.setCity({ id: 'ghisalba' });
+      assert.equal(manager.getMissions().length, 6);
+
+      const nodeSet = new Set(GHISALBA_DATA.nodes.map(([x, z]) => `${x},${z}`));
+      for (const m of ghisalbaMissions) {
+        assert.ok(
+          nodeSet.has(`${m.startPoint.x},${m.startPoint.z}`),
+          `${m.id} startPoint must snap to a real Ghisalba OSM node`
+        );
+        const seenTargets = new Set();
+        for (const t of m.targets) {
+          const key = `${t.x},${t.z}`;
+          assert.ok(nodeSet.has(key), `${m.id} target (${key}) must snap to a real OSM node`);
+          assert.ok(!seenTargets.has(key), `${m.id} should not duplicate targets at ${key}`);
+          seenTargets.add(key);
+        }
+      }
+
+      const g4 = ghisalbaMissions.find((m) => m.id === 'g4_fuga_rotonde');
+      const g5 = ghisalbaMissions.find((m) => m.id === 'g5_drift_industriale');
+      const g6 = ghisalbaMissions.find((m) => m.id === 'g6_gauntlet_bassa');
+      assert.equal(g4?.escapeDistance, 105);
+      assert.equal(g5?.targetDriftScore, 2800);
+      assert.equal(g6?.policeCount, 2);
+    });
+  });
+
+  it('blocks cross-map startMission launches and scopes getNextMissionForMap to the active map', () => {
+    withMockStorage(() => {
+      const { manager, playerVehicle, aiTraffic } = createMissionHarness();
+
+      // Default active map is neon_city -> launching a Ghisalba mission must be rejected
+      assert.equal(manager.startMission('g1_ss498_sprint', playerVehicle, aiTraffic), false);
+      assert.equal(manager.getActiveMissionState(), null);
+
+      // Switching city to ghisalba allows Ghisalba missions and blocks neon_city missions
+      manager.setCity({ id: 'ghisalba' });
+      assert.equal(manager.startMission('m1_express_delivery', playerVehicle, aiTraffic), false);
+      assert.equal(manager.startMission('g1_ss498_sprint', playerVehicle, aiTraffic), true);
+      manager.abortMission(aiTraffic);
+
+      // After last Neon City mission (m10), next mission must be null (never leak into g1!)
+      assert.equal(getNextMissionForMap('m10_apex_grand_tour', 9999), null);
+      assert.equal(getNextMissionForMap('g1_ss498_sprint', 9999)?.id, 'g2_circuito_ghisalba');
+      assert.equal(getNextMissionForMap('g6_gauntlet_bassa', 9999), null);
     });
   });
 });

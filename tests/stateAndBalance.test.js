@@ -5,10 +5,12 @@ import {
   CAR_IDS,
   CAR_SPECS,
   GameState,
+  MAP_IDS,
   STORAGE_KEY,
   UPGRADE_MAX_LEVEL,
   computeEffectiveCarStats,
   isValidCarId,
+  isValidMapId,
 } from '../src/engine/state.js';
 import { HEAT_LEVELS } from '../src/vehicles/ai/heatSystem.js';
 
@@ -159,6 +161,29 @@ describe('GameState core state transitions', () => {
       assert.equal(gs.recordMissionComplete('m1_express_delivery', 35.0), false);
       assert.equal(gs.recordMissionComplete('m1_express_delivery', 24.2), true);
       assert.equal(gs.getSnapshot().bestTimes.m1_express_delivery, 24.2);
+    });
+  });
+
+  it('validates MAP_IDS, sanitizes persisted selectedMap, and persists selectMap cleanly', () => {
+    assert.ok(MAP_IDS.includes('neon_city') && MAP_IDS.includes('ghisalba'));
+    assert.equal(isValidMapId('ghisalba'), true);
+    assert.equal(isValidMapId('__proto__'), false);
+    assert.equal(isValidMapId('unknown_city'), false);
+
+    withMockStorage((store) => {
+      store.set(STORAGE_KEY, JSON.stringify({ selectedMap: '__proto__' }));
+      const gs = new GameState();
+      assert.equal(gs.getSnapshot().selectedMap, 'neon_city');
+
+      assert.equal(gs.selectMap('ghisalba'), 'ghisalba');
+      assert.equal(gs.getSnapshot().selectedMap, 'ghisalba');
+
+      const reloaded = new GameState();
+      assert.equal(reloaded.getSnapshot().selectedMap, 'ghisalba');
+
+      assert.equal(reloaded.selectMap('ghisalba'), 'ghisalba');
+      assert.equal(reloaded.selectMap('constructor'), 'neon_city');
+      assert.equal(reloaded.getSnapshot().selectedMap, 'neon_city');
     });
   });
 });

@@ -202,17 +202,24 @@ export class AITrafficManager {
   // Spawning & Respawning Helpers
   // -------------------------------------------------------------------------
 
+  _getEdgeLaneOffset(edge) {
+    return Math.max(
+      1.35,
+      Math.min(CITY_CONFIG.LANE_OFFSET, (edge?.width || CITY_CONFIG.ROAD_WIDTH) * 0.22)
+    );
+  }
+
   _spawnCivilians() {
     this._clearList(this.civilians);
     if (this._roadGraph.edges.length === 0) return;
 
     const sp = this.city?.spawnPoint || CITY_CONFIG.SPAWN_POINT;
-    const laneOffset = CITY_CONFIG.LANE_OFFSET;
 
     let attempts = 0;
     while (this.civilians.length < this.civilianCount && attempts < this.civilianCount * 10) {
       attempts++;
       const edge = this._roadGraph.edges[Math.floor(Math.random() * this._roadGraph.edges.length)];
+      const laneOffset = this._getEdgeLaneOffset(edge);
       const uNode = this._roadGraph.getNode(edge.fromIdx);
       const t = 0.2 + Math.random() * 0.6;
       const x = uNode.x + edge.ux * (edge.len * t) + edge.rx * laneOffset;
@@ -292,7 +299,6 @@ export class AITrafficManager {
 
   _respawnCivilian(car, playerState) {
     if (this._roadGraph.edges.length === 0) return;
-    const laneOffset = CITY_CONFIG.LANE_OFFSET;
     const px = playerState?.x ?? CITY_CONFIG.SPAWN_POINT.x;
     const pz = playerState?.z ?? CITY_CONFIG.SPAWN_POINT.z;
     const pfx = playerState?.forward?.x ?? 0;
@@ -304,6 +310,7 @@ export class AITrafficManager {
 
     for (let attempt = 0; attempt < 24; attempt++) {
       const edge = this._roadGraph.edges[Math.floor(Math.random() * this._roadGraph.edges.length)];
+      const laneOffset = this._getEdgeLaneOffset(edge);
       const uNode = this._roadGraph.getNode(edge.fromIdx);
       const t = 0.22 + Math.random() * 0.56;
       const x = uNode.x + edge.ux * (edge.len * t) + edge.rx * laneOffset;
@@ -326,6 +333,7 @@ export class AITrafficManager {
 
     if (!chosenEdge) {
       chosenEdge = this._roadGraph.edges[Math.floor(Math.random() * this._roadGraph.edges.length)];
+      const laneOffset = this._getEdgeLaneOffset(chosenEdge);
       const uNode = this._roadGraph.getNode(chosenEdge.fromIdx);
       chosenX = uNode.x + chosenEdge.ux * (chosenEdge.len * 0.5) + chosenEdge.rx * laneOffset;
       chosenZ = uNode.z + chosenEdge.uz * (chosenEdge.len * 0.5) + chosenEdge.rz * laneOffset;
@@ -402,8 +410,9 @@ export class AITrafficManager {
       const dot = ((e.midX - px) * pfx + (e.midZ - pz) * pfz) / Math.max(d, 0.001);
       if (behindOnly && dot > 0.15) continue;
 
-      const laneX = e.midX + e.rx * CITY_CONFIG.LANE_OFFSET;
-      const laneZ = e.midZ + e.rz * CITY_CONFIG.LANE_OFFSET;
+      const edgeLane = this._getEdgeLaneOffset(e);
+      const laneX = e.midX + e.rx * edgeLane;
+      const laneZ = e.midZ + e.rz * edgeLane;
       if (this._isNearOtherVehicle(laneX, laneZ, 12)) continue;
 
       const behindBonus = dot < -0.1 ? 1.5 : 0;
@@ -439,7 +448,7 @@ export class AITrafficManager {
     const edge = this._pickSpawnEdgeForPolice(playerState, behindOnly);
     if (!edge) return null;
 
-    const laneOffset = CITY_CONFIG.LANE_OFFSET;
+    const laneOffset = this._getEdgeLaneOffset(edge);
     const x = edge.midX + edge.rx * laneOffset;
     const z = edge.midZ + edge.rz * laneOffset;
 
@@ -519,7 +528,7 @@ export class AITrafficManager {
   _respawnPoliceBehindPlayer(cop, playerState) {
     const edge = this._pickSpawnEdgeForPolice(playerState, true);
     if (!edge) return;
-    const laneOffset = CITY_CONFIG.LANE_OFFSET;
+    const laneOffset = this._getEdgeLaneOffset(edge);
     const x = edge.midX + edge.rx * laneOffset;
     const z = edge.midZ + edge.rz * laneOffset;
     const heading = playerState
@@ -625,7 +634,12 @@ export class AITrafficManager {
   // -------------------------------------------------------------------------
 
   _reanchorCar(car) {
-    const laneOffset = CITY_CONFIG.LANE_OFFSET;
+    const curEdge = this._roadGraph.getEdge(car.currentNodeIdx, car.targetNodeIdx);
+    const laneOffset = curEdge
+      ? this._getEdgeLaneOffset(curEdge)
+      : this.city?.isLargeMap
+        ? 1.8
+        : CITY_CONFIG.LANE_OFFSET;
     if (this._roadGraph.reanchor(car.x, car.z, car.heading, laneOffset, this._reanchorTmp)) {
       car.prevNodeIdx = this._reanchorTmp.fromIdx;
       car.currentNodeIdx = this._reanchorTmp.fromIdx;
@@ -733,6 +747,56 @@ export class AITrafficManager {
       }
     }
 
+    // On large maps (e.g. Ghisalba 2.6km), recycle civilians that drift far outside the player bubble
+    if (this.city?.isLargeMap && playerState && !isPoliceUnit && car.type !== 'police') {
+      const dpx = car.x - playerState.x;
+      const dpz = car.z - playerState.z;
+      if (dpx * dpx + dpz * dpz > 360 * 360) {
+        const nodeCount = this._roadGraph.getNodeCount();
+        if (nodeCount > 1) {
+          let bestIdx = -1;
+          for (let attempt = 0; attempt < 24; attempt++) {
+            const candIdx = Math.floor(Math.random() * nodeCount);
+            const node = this._roadGraph.getNode(candIdx);
+            if (!node || node.neighborIndices.length === 0) continue;
+            const d = Math.hypot(node.x - playerState.x, node.z - playerState.z);
+            if (d >= 145 && d <= 290) {
+              bestIdx = candIdx;
+              break;
+            }
+          }
+          if (bestIdx >= 0) {
+            const node = this._roadGraph.getNode(bestIdx);
+            const targetIdx =
+              node.neighborIndices[Math.floor(Math.random() * node.neighborIndices.length)];
+            const edge = this._roadGraph.getEdge(bestIdx, targetIdx);
+            if (edge) {
+              const laneOff = this._getEdgeLaneOffset(edge);
+              const rx = node.x + edge.ux * Math.min(10, edge.len * 0.25) + edge.rx * laneOff;
+              const rz = node.z + edge.uz * Math.min(10, edge.len * 0.25) + edge.rz * laneOff;
+              if (!this._isNearOtherVehicle(rx, rz, 14)) {
+                car.currentNodeIdx = bestIdx;
+                car.targetNodeIdx = targetIdx;
+                car.nextNodeIdx = -1;
+                car.inArc = false;
+                car.x = rx;
+                car.z = rz;
+                car.heading = headingFromDir(edge.ux, edge.uz);
+                car.speed = car.cruiseSpeed * 0.7;
+                car.vx = edge.ux * car.speed;
+                car.vz = edge.uz * car.speed;
+                if (car.rig?.root) {
+                  car.rig.root.position.set(car.x, 0, car.z);
+                  car.rig.root.rotation.y = car.heading;
+                }
+                return;
+              }
+            }
+          }
+        }
+      }
+    }
+
     if (car.bypassTimer > 0) {
       car.bypassTimer = Math.max(0, car.bypassTimer - dt);
     }
@@ -753,13 +817,17 @@ export class AITrafficManager {
       );
     }
 
-    const baseLaneOffset = CITY_CONFIG.LANE_OFFSET;
+    const baseLaneOffset = this._getEdgeLaneOffset(edge);
+    const maxLat = Math.max(
+      0.5,
+      (edge.width || CITY_CONFIG.ROAD_WIDTH) * 0.5 - (car.radius || 1.6)
+    );
     let laneOffset = baseLaneOffset;
     if (!car.inArc) {
       if (car.pullOverTimer > 0) {
-        laneOffset = baseLaneOffset + 2.2;
+        laneOffset = Math.min(maxLat, baseLaneOffset + 2.2);
       } else if (car.bypassTimer > 0) {
-        laneOffset = clamp(baseLaneOffset + car.bypassSide * 2.4, -5.6, 5.8);
+        laneOffset = clamp(baseLaneOffset + car.bypassSide * 2.4, -maxLat, maxLat);
       }
     }
 

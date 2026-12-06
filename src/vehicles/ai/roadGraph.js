@@ -64,7 +64,11 @@ export function segmentIntersectsAABB(ax, az, bx, bz, box) {
  * of all city block colliders. Zero heap allocations.
  */
 export function hasLineOfSight(ax, az, bx, bz, city) {
-  if (!city || !Array.isArray(city.colliders) || city.colliders.length === 0) {
+  if (!city) return true;
+  if (typeof city.hasLineOfSight === 'function') {
+    return city.hasLineOfSight(ax, az, bx, bz);
+  }
+  if (!Array.isArray(city.colliders) || city.colliders.length === 0) {
     return true;
   }
   const colliders = city.colliders;
@@ -128,7 +132,9 @@ export class RoadGraph {
         iz: rn.iz ?? 0,
         x: rn.x,
         z: rn.z,
+        maxWidth: rn.maxWidth || CITY_CONFIG.ROAD_WIDTH,
         neighbors: Array.isArray(rn.neighbors) ? rn.neighbors.slice() : [],
+        neighborWidths: Array.isArray(rn.neighborWidths) ? rn.neighborWidths.slice() : null,
         neighborIndices: [],
       });
       this.adjEdges.push([]);
@@ -147,6 +153,10 @@ export class RoadGraph {
         const uz = dz / len;
         const rx = -uz;
         const rz = ux;
+        const edgeWidth =
+          u.neighborWidths && typeof u.neighborWidths[j] === 'number'
+            ? u.neighborWidths[j]
+            : Math.min(u.maxWidth || CITY_CONFIG.ROAD_WIDTH, v.maxWidth || CITY_CONFIG.ROAD_WIDTH);
         const edge = {
           fromIdx: i,
           toIdx: vIdx,
@@ -155,6 +165,7 @@ export class RoadGraph {
           rx,
           rz,
           len,
+          width: edgeWidth,
           midX: (u.x + v.x) * 0.5,
           midZ: (u.z + v.z) * 0.5,
         };
@@ -413,11 +424,8 @@ export class RoadGraph {
       const relZ = z - laneStartZ;
 
       const sRaw = relX * e.ux + relZ * e.uz;
-      const sClamped = clamp(
-        sRaw,
-        INTERSECTION_HALF_SPAN * 0.5,
-        e.len - INTERSECTION_HALF_SPAN * 0.5
-      );
+      const pad = Math.min(INTERSECTION_HALF_SPAN * 0.5, e.len * 0.45);
+      const sClamped = clamp(sRaw, pad, e.len - pad);
       const projX = laneStartX + e.ux * sClamped;
       const projZ = laneStartZ + e.uz * sClamped;
 

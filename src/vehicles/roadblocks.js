@@ -272,6 +272,8 @@ export class RoadblockManager {
     for (let i = 0; i < edges.length; i++) {
       const e = edges[i];
       if (e.fromIdx > e.toIdx) continue; // Check each undirected road segment once
+      if (e.len < 30) continue; // Skip short roundabout/connector segments
+      if ((e.width || CITY_CONFIG.ROAD_WIDTH) < 8.5) continue; // Skip narrow village streets
 
       const mx = e.midX;
       const mz = e.midZ;
@@ -324,9 +326,13 @@ export class RoadblockManager {
     const cz = edge.midZ;
     const roadHeading = headingFromDir(ux, uz);
 
-    // Choose escape gap on left (-4.8m) or right (+4.8m) side of the 16m road
+    const roadWidth = edge.width || CITY_CONFIG.ROAD_WIDTH;
+    const halfW = roadWidth * 0.5;
+    const widthScale = Math.min(1, halfW / ROAD_HALF_WIDTH);
+
+    // Choose escape gap on left or right side of the road (scaled to real road width)
     const gapSide = Math.random() < 0.5 ? -1 : 1;
-    const gapCenter = gapSide * 4.8; // [-8..-1.6] or [1.6..8] open-ish gap
+    const gapCenter = gapSide * 4.8 * widthScale;
 
     const group = this.scene ? new THREE.Group() : null;
     if (group) {
@@ -340,13 +346,19 @@ export class RoadblockManager {
     const cars = [];
     const obstacles = []; // Solid collision circles/OBBs in world space: { x, z, radius, isBarrier }
 
-    const carCount = clamp(heatCfg.roadblockCars || 2, 2, 4);
+    const maxCarsForWidth = halfW < 5.8 ? 2 : 4;
+    const carCount = clamp(heatCfg.roadblockCars || 2, 2, maxCarsForWidth);
     const carModelId = heatLevel >= 3 ? 'police_suv' : 'police';
 
-    // Car placement across the blocked side of the 16m road
-    // Blocked side runs from -gapSide*7.2 across center to -gapSide*1.3
-    const frontLatSlots = [-gapSide * 4.9, -gapSide * 0.3];
-    const backLatSlots = [-gapSide * 3.4, -gapSide * 6.0];
+    // Car placement across the blocked side, clamped safely inside [-halfW + 1.4, +halfW - 1.4]
+    const frontLatSlots = [
+      -gapSide * Math.min(halfW - 1.5, 4.9 * widthScale),
+      -gapSide * 0.3 * widthScale,
+    ];
+    const backLatSlots = [
+      -gapSide * Math.min(halfW - 1.5, 3.4 * widthScale),
+      -gapSide * Math.min(halfW - 1.5, 6.0 * widthScale),
+    ];
 
     for (let i = 0; i < carCount; i++) {
       const isBackRow = i >= 2;
@@ -386,10 +398,10 @@ export class RoadblockManager {
       );
     }
 
-    // Place 2 glowing cyber barriers on the blocked flank
+    // Place 2 glowing cyber barriers on the blocked flank (clamped inside carriageway)
     const barrierSlots = [
-      { lat: -gapSide * 2.4, along: -2.0 },
-      { lat: -gapSide * 5.6, along: -2.0 },
+      { lat: -gapSide * Math.min(halfW - 1.4, 2.4 * widthScale), along: -2.0 },
+      { lat: -gapSide * Math.min(halfW - 1.4, 5.6 * widthScale), along: -2.0 },
     ];
 
     for (let b = 0; b < barrierSlots.length; b++) {
@@ -430,10 +442,10 @@ export class RoadblockManager {
       }
     }
 
-    // Heat 3+: place a spike strip partially across the escape gap (leaving ~3.4m tight shoulder pass on outside)
+    // Heat 3+: place a spike strip only when road is wide enough to preserve a >=3.2m escape pass
     let spike = null;
-    if (heatCfg.spikes) {
-      const spikeLat = gapSide * 2.85; // Covers [1.25 .. 4.45], leaving [4.45 .. 8.0] (3.55m) tight pass
+    if (heatCfg.spikes && halfW >= 6.4) {
+      const spikeLat = gapSide * 2.85 * widthScale;
       const spikeAlong = -0.8;
       const sx = cx + ux * spikeAlong + rx * spikeLat;
       const sz = cz + uz * spikeAlong + rz * spikeLat;

@@ -10,7 +10,7 @@ import { AudioManager } from './engine/audio.js';
 import { GameLoop } from './engine/gameLoop.js';
 
 import { createSceneContext } from './world/sceneSetup.js';
-import { buildCity } from './world/cityBuilder.js';
+import { buildMap, isRegisteredMapId } from './world/maps/mapRegistry.js';
 import { ParticleSystem } from './world/particles.js';
 import { PedestrianManager } from './world/pedestrians.js';
 
@@ -75,7 +75,7 @@ function bootstrap() {
     quality: snap.settings.quality,
     timeMode: snap.settings.timeMode,
   });
-  const city = buildCity(sceneContext.scene);
+  let city = buildMap(snap.selectedMap, sceneContext.scene);
   const particles = new ParticleSystem(sceneContext.scene);
 
   // 3. Player Vehicle, AI Traffic & Camera
@@ -87,10 +87,12 @@ function bootstrap() {
     snap.selectedCar,
     gameState.getEffectiveCarStats(snap.selectedCar)
   );
-  const aiTraffic = new AITrafficManager(sceneContext.scene, city, eventBus, {
-    civilianCount: 16,
+  let aiTraffic = new AITrafficManager(sceneContext.scene, city, eventBus, {
+    civilianCount: city.isLargeMap ? 22 : 16,
   });
-  const pedestrians = new PedestrianManager(sceneContext.scene, city, eventBus, { count: 120 });
+  let pedestrians = new PedestrianManager(sceneContext.scene, city, eventBus, {
+    count: city.isLargeMap ? 80 : 120,
+  });
   aiTraffic.setPedestrianProvider(() => pedestrians.getObstacles());
   const cameraController = new CameraController(sceneContext.camera);
 
@@ -155,6 +157,48 @@ function bootstrap() {
 
   function handleCycleTimeMode() {
     applyTimeMode(sceneContext.cycleTimeMode(), true);
+  }
+
+  function switchMap(mapId) {
+    if (!isRegisteredMapId(mapId)) return;
+    if (city?.id === mapId) return;
+
+    if (missionManager.getActiveMissionState()) {
+      missionManager.abortMission(aiTraffic);
+    }
+    lastMissionId = null;
+
+    aiTraffic.dispose();
+    pedestrians.dispose();
+    if (typeof city?.dispose === 'function') {
+      city.dispose();
+    }
+    particles.clear();
+
+    const savedMap = gameState.selectMap(mapId);
+    city = buildMap(savedMap, sceneContext.scene);
+
+    playerVehicle.setCity(city);
+    playerVehicle.reset(city.spawnPoint);
+
+    aiTraffic = new AITrafficManager(sceneContext.scene, city, eventBus, {
+      civilianCount: city.isLargeMap ? 22 : 16,
+    });
+    pedestrians = new PedestrianManager(sceneContext.scene, city, eventBus, {
+      count: city.isLargeMap ? 80 : 120,
+    });
+    aiTraffic.setPedestrianProvider(() => pedestrians.getObstacles());
+    aiTraffic.setFreeRoamPolice(mode === 'freeroam');
+
+    missionManager.setCity(city);
+    hudManager.setCity(city);
+
+    syncTimeOfDay(sceneContext.getTimeInfo().nightFactor, true);
+    cameraController.snapToTarget(playerVehicle.getState());
+    if (menuManager.getCurrentScreen() !== 'none') {
+      menuManager.refresh();
+    }
+    hudManager.showToast(`MAP: ${(city.name || savedMap).toUpperCase()}`, 'cyan', 2.2);
   }
 
   // Initial synchronization across all 3D modules & menus
@@ -466,6 +510,14 @@ function bootstrap() {
       audio.playUIClick();
       if (targetTimeMode) {
         applyTimeMode(targetTimeMode, true);
+      }
+    }),
+
+    eventBus.on('ui:selectMap', ({ mapId } = {}) => {
+      audio.unlock();
+      audio.playUIClick();
+      if (mapId) {
+        switchMap(mapId);
       }
     }),
 

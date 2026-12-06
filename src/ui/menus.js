@@ -18,7 +18,8 @@ import {
   createDefaultCustomization,
   isValidCarId,
 } from '../engine/state.js';
-import { MISSIONS } from '../missions/missionManager.js';
+import { MISSIONS, getNextMissionForMap } from '../missions/missionManager.js';
+import { getAvailableMaps, getMapMeta } from '../world/maps/mapRegistry.js';
 
 const SORTED_CAR_IDS = Object.freeze(
   [...CAR_IDS].sort((a, b) => (CAR_SPECS[a]?.price ?? 0) - (CAR_SPECS[b]?.price ?? 0))
@@ -621,6 +622,13 @@ export class MenuManager {
         }
         break;
       }
+      case 'select-map': {
+        const mapId = String(btn.dataset.mapId || '');
+        if (mapId) {
+          this._bus?.emit('ui:selectMap', { mapId });
+        }
+        break;
+      }
       default:
         break;
     }
@@ -629,8 +637,11 @@ export class MenuManager {
   _renderTitle() {
     const snap = this._state.getSnapshot();
     const car = CAR_SPECS[snap.selectedCar] || CAR_SPECS.specter;
-    const completed = snap.completedMissions.length;
-    const totalMissions = MISSIONS.length;
+    const activeMap = getMapMeta(snap.selectedMap);
+    const availableMaps = getAvailableMaps();
+    const mapMissions = MISSIONS.filter((m) => (m.mapId || 'neon_city') === activeMap.id);
+    const completed = mapMissions.filter((m) => snap.completedMissions.includes(m.id)).length;
+    const totalMissions = mapMissions.length;
     const timeMeta = this._getActiveTimeMeta();
 
     const modeButtonsHtml = TIME_MODES.map(
@@ -644,17 +655,30 @@ export class MenuManager {
     `
     ).join('');
 
+    const mapButtonsHtml = availableMaps
+      .map(
+        (mp) => `
+      <button
+        type="button"
+        class="time-seg-btn ${activeMap.id === mp.id ? 'active' : ''}"
+        data-action="select-map"
+        data-map-id="${escapeHtml(mp.id)}"
+        title="${escapeHtml(mp.description)}"
+      >${escapeHtml(mp.name)} · ${escapeHtml(mp.sizeLabel)}</button>
+    `
+      )
+      .join('');
+
     this._container.innerHTML = `
       <div class="menu-overlay title-screen">
         <div class="title-block">
-          <div class="title-eyebrow">OPEN-CITY CYBERPUNK STREET RACING</div>
+          <div class="title-eyebrow">OPEN-CITY STREET RACING · ${escapeHtml(activeMap.region.toUpperCase())}</div>
           <h1 class="title-logo">
             NEON DRIFT
             <span>NIGHT RUN</span>
           </h1>
           <p class="title-desc">
-            Carve through sunlit or neon-drenched avenues, chain high-angle drifts, outrun NCPD interceptors,
-            and tune your street fleet across a full day-to-night city cycle.
+            ${escapeHtml(activeMap.description)}
           </p>
 
           <div class="glass-panel title-pilot-bar">
@@ -673,6 +697,13 @@ export class MenuManager {
             <div class="stat-chip" style="padding:0">
               <span class="stat-chip-label">MISSIONS</span>
               <span class="mono" style="color:var(--lime)">${completed}/${totalMissions}</span>
+            </div>
+          </div>
+
+          <div class="glass-panel title-sky-bar">
+            <span class="stat-chip-label" style="padding:0 6px;letter-spacing:0.12em">MAP</span>
+            <div class="time-seg-group" role="group" aria-label="Select Map">
+              ${mapButtonsHtml}
             </div>
           </div>
 
@@ -1641,16 +1672,7 @@ export class MenuManager {
     const mission = d.mission || {};
     const snap = this._state.getSnapshot();
 
-    let nextMission = null;
-    if (mission.id) {
-      const idx = MISSIONS.findIndex((m) => m.id === mission.id);
-      if (idx >= 0 && idx + 1 < MISSIONS.length) {
-        const candidate = MISSIONS[idx + 1];
-        if (snap.reputation >= candidate.repRequired) {
-          nextMission = candidate;
-        }
-      }
-    }
+    const nextMission = mission.id ? getNextMissionForMap(mission.id, snap.reputation) : null;
 
     const driftMetricHtml =
       mission.type === 'drift' && typeof d.driftScore === 'number'

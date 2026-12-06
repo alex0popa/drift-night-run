@@ -419,6 +419,165 @@ export function buildSidewalkGraph(cityConfig = CITY_CONFIG, cityBlocks = null) 
   };
 }
 
+/**
+ * Builds a sidewalk navigation graph from arbitrary urban sidewalk segments
+ * (used on real-world non-grid maps such as Ghisalba).
+ */
+export function buildSegmentSidewalkGraph(sidewalkSegments, city) {
+  const worldHalfSize = city?.mapBounds?.halfSize ?? CITY_CONFIG.WORLD_HALF_SIZE;
+  const sidewalkHeight = 0.04;
+  const rawNodes = [];
+  const MERGE_R2 = 6.5 * 6.5;
+
+  function findOrAddNode(x, z) {
+    for (let i = 0; i < rawNodes.length; i++) {
+      const dx = rawNodes[i].x - x;
+      const dz = rawNodes[i].z - z;
+      if (dx * dx + dz * dz < MERGE_R2) return i;
+    }
+    const index = rawNodes.length;
+    rawNodes.push({
+      index,
+      id: `sws_${index}`,
+      gx: 0,
+      gz: 0,
+      bx: 0,
+      bz: 0,
+      sx: 1,
+      sz: 1,
+      x,
+      z,
+      neighbors: [],
+      neighborTypes: [],
+    });
+    return index;
+  }
+
+  for (let i = 0; i < sidewalkSegments.length; i++) {
+    const s = sidewalkSegments[i];
+    if (!s || Math.hypot(s.x2 - s.x1, s.z2 - s.z1) < 6.5) continue;
+    const a = findOrAddNode(s.x1, s.z1);
+    const b = findOrAddNode(s.x2, s.z2);
+    if (a === b) continue;
+    if (!rawNodes[a].neighbors.includes(b)) {
+      rawNodes[a].neighbors.push(b);
+      rawNodes[a].neighborTypes.push('sidewalk');
+    }
+    if (!rawNodes[b].neighbors.includes(a)) {
+      rawNodes[b].neighbors.push(a);
+      rawNodes[b].neighborTypes.push('sidewalk');
+    }
+  }
+
+  // Compact away any isolated degree-0 nodes so every node has >= 1 neighbor
+  const oldToNew = new Map();
+  const nodes = [];
+  for (let i = 0; i < rawNodes.length; i++) {
+    if (rawNodes[i].neighbors.length === 0) continue;
+    oldToNew.set(i, nodes.length);
+    nodes.push({
+      ...rawNodes[i],
+      index: nodes.length,
+      id: `sws_${nodes.length}`,
+      neighbors: [],
+      neighborTypes: [],
+    });
+  }
+  for (let i = 0; i < rawNodes.length; i++) {
+    const newIdx = oldToNew.get(i);
+    if (newIdx === undefined) continue;
+    const src = rawNodes[i];
+    for (let j = 0; j < src.neighbors.length; j++) {
+      const targetNew = oldToNew.get(src.neighbors[j]);
+      if (targetNew !== undefined) {
+        nodes[newIdx].neighbors.push(targetNew);
+        nodes[newIdx].neighborTypes.push(src.neighborTypes[j]);
+      }
+    }
+  }
+
+  function isOnSidewalk() {
+    return true;
+  }
+
+  function isInsideBuildingFootprint(x, z) {
+    if (typeof city?.getCollision === 'function') {
+      const hit = city.getCollision(x, z, 0.35);
+      return Boolean(hit && hit.type === 'block');
+    }
+    return false;
+  }
+
+  function fillCrosswalkPoints(fromNode, toNode, outX, outZ) {
+    if (!fromNode || !toNode || !outX || !outZ) return false;
+    for (let i = 0; i < 6; i++) {
+      const t = i / 5;
+      outX[i] = fromNode.x + (toNode.x - fromNode.x) * t;
+      outZ[i] = fromNode.z + (toNode.z - fromNode.z) * t;
+    }
+    return true;
+  }
+
+  function resolveCollisions(pos, radius) {
+    let x = pos[0];
+    let z = pos[1];
+    if (typeof city?.getCollision === 'function') {
+      const hit = city.getCollision(x, z, radius);
+      if (hit) {
+        x += hit.pushX;
+        z += hit.pushZ;
+      }
+    }
+    const limit = worldHalfSize - 1 - radius;
+    pos[0] = clamp(x, -limit, limit);
+    pos[1] = clamp(z, -limit, limit);
+  }
+
+  function findNearestRingRecovery(x, z, out) {
+    let bestIdx = 0;
+    let bestD2 = Infinity;
+    for (let i = 0; i < nodes.length; i++) {
+      const dx = nodes[i].x - x;
+      const dz = nodes[i].z - z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        bestIdx = i;
+      }
+    }
+    const n = nodes[bestIdx];
+    out.tx = n ? n.x : 0;
+    out.tz = n ? n.z : 0;
+    out.currNodeIdx = bestIdx;
+    out.nextNodeIdx = n && n.neighbors.length > 0 ? n.neighbors[0] : bestIdx;
+  }
+
+  return {
+    isSegmentGraph: true,
+    gridCount: 0,
+    latticeCount: 0,
+    blockSize: 0,
+    roadWidth: 12,
+    cellSize: 0,
+    worldHalfSize,
+    sidewalkHeight,
+    halfBlock: 0,
+    ringOffset: 0,
+    inset: SIDEWALK_INSET,
+    blocks: [],
+    nodes,
+    nodeGrid: [],
+    getBlockByIndices: () => null,
+    getBlockAt: () => null,
+    getNearestBlock: () => null,
+    isOnSidewalk,
+    isInsideBuildingFootprint,
+    fillCrosswalkPoints,
+    resolveCollisions,
+    findNearestRingRecovery,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // PedestrianManager
 // ---------------------------------------------------------------------------
@@ -438,7 +597,10 @@ export class PedestrianManager {
     this._lodDistSq =
       options.lodDistance != null ? options.lodDistance * options.lodDistance : LOD_ANIM_DIST_SQ;
 
-    this._graph = buildSidewalkGraph(CITY_CONFIG, city?.blocks ?? null);
+    this._graph =
+      Array.isArray(city?.sidewalkSegments) && city.sidewalkSegments.length > 0
+        ? buildSegmentSidewalkGraph(city.sidewalkSegments, city)
+        : buildSidewalkGraph(CITY_CONFIG, city?.blocks ?? null);
     this._rng = createRng(this._seed);
     this._nightFactor = 1.0;
     this._frameCounter = 0;
@@ -621,6 +783,7 @@ export class PedestrianManager {
 
   _spawnAll() {
     const g = this._graph;
+    if (!g || !Array.isArray(g.nodes) || g.nodes.length === 0) return;
     const sp = this._city?.spawnPoint || CITY_CONFIG.SPAWN_POINT;
     const rng = this._rng;
     const cTmp = this._tmpColor;
@@ -791,6 +954,16 @@ export class PedestrianManager {
     const nodes = this._graph.nodes;
     if (nodes.length <= 1) return 0;
     const curr = nodes[excludeNodeIdx];
+    if (this._graph.isSegmentGraph) {
+      for (let tries = 0; tries < 10; tries++) {
+        const candIdx = Math.floor(this._rng() * nodes.length);
+        if (candIdx === excludeNodeIdx) continue;
+        const cand = nodes[candIdx];
+        const dist = Math.hypot(cand.x - curr.x, cand.z - curr.z);
+        if (dist >= 30 && dist <= 180) return candIdx;
+      }
+      return (excludeNodeIdx + 7) % nodes.length;
+    }
     // Prefer destinations 2-6 grid steps away for natural multi-block walks
     for (let tries = 0; tries < 8; tries++) {
       const candIdx = Math.floor(this._rng() * nodes.length);
@@ -815,13 +988,44 @@ export class PedestrianManager {
 
   _advanceToNextEdge(ped) {
     const g = this._graph;
+    const prevIdx = ped.currNodeIdx;
     const curr = g.nodes[ped.nextNodeIdx];
+    if (!curr || !curr.neighbors || curr.neighbors.length === 0) {
+      ped.state = STATE_CHAT;
+      ped.stateTimer = 1.5;
+      return;
+    }
     ped.currNodeIdx = curr.index;
 
     if (ped.destNodeIdx === curr.index) {
       ped.destNodeIdx = this._pickRandomDest(curr.index);
     }
-    const dest = g.nodes[ped.destNodeIdx];
+    const dest = g.nodes[ped.destNodeIdx] || curr;
+
+    // Non-grid segment graph (e.g. real OSM maps like Ghisalba)
+    if (g.isSegmentGraph || !g.nodeGrid || g.nodeGrid.length === 0) {
+      const neighbors = curr.neighbors;
+      let nextIdx = neighbors[0];
+      if (neighbors.length > 1) {
+        let bestScore = Infinity;
+        for (let i = 0; i < neighbors.length; i++) {
+          const candIdx = neighbors[i];
+          if (candIdx === prevIdx) continue;
+          const cand = g.nodes[candIdx];
+          const d = Math.hypot(dest.x - cand.x, dest.z - cand.z) * (0.85 + this._rng() * 0.3);
+          if (d < bestScore) {
+            bestScore = d;
+            nextIdx = candIdx;
+          }
+        }
+      }
+      const nextNode = g.nodes[nextIdx];
+      ped.nextNodeIdx = nextIdx;
+      ped.isCrosswalkEdge = false;
+      ped.state = STATE_WALK;
+      this._setWalkEdgeTarget(ped, curr, nextNode);
+      return;
+    }
 
     // O(1) Manhattan shortest step on the 12x12 sidewalk/crosswalk lattice
     const dGx = dest.gx - curr.gx;
@@ -1265,12 +1469,14 @@ export class PedestrianManager {
       ped.x = this._tmpPos2[0];
       ped.z = this._tmpPos2[1];
 
-      // Keep normal walking/chatting peds strictly inside their block's sidewalk bounds
-      if (ped.state === STATE_WALK || ped.state === STATE_CHAT) {
+      // Keep normal walking/chatting peds strictly inside their block's sidewalk bounds (grid maps)
+      if (!g.isSegmentGraph && (ped.state === STATE_WALK || ped.state === STATE_CHAT)) {
         const blk = g.getNearestBlock(ped.x, ped.z);
-        const edgePad = 0.65;
-        ped.x = clamp(ped.x, blk.minX + edgePad, blk.maxX - edgePad);
-        ped.z = clamp(ped.z, blk.minZ + edgePad, blk.maxZ - edgePad);
+        if (blk) {
+          const edgePad = 0.65;
+          ped.x = clamp(ped.x, blk.minX + edgePad, blk.maxX - edgePad);
+          ped.z = clamp(ped.z, blk.minZ + edgePad, blk.maxZ - edgePad);
+        }
       }
 
       ped.onSidewalk = g.isOnSidewalk(ped.x, ped.z);
